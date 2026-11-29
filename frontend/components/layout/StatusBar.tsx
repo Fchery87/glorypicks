@@ -1,35 +1,11 @@
 'use client';
 
-import { useState, useEffect } from 'react';
 import { useStore } from '@/lib/store';
 import { cn } from '@/lib/utils';
-import { Button } from '@/components/ui/button';
-import { Wifi, WifiOff, Activity, Clock, Server, Sparkles, User } from 'lucide-react';
+import { Wifi, WifiOff, Activity, Clock, Server } from 'lucide-react';
 
 export function StatusBar() {
   const { wsConnected, wsLatency, health, lastUpdate, isLoadingData } = useStore();
-
-  const [isPremium, setIsPremium] = useState(false);
-
-  useEffect(() => {
-    const sessionId = localStorage.getItem('glorypicks_session_id');
-    if (sessionId && sessionId.startsWith('premium_')) {
-      setIsPremium(true);
-    }
-  }, []);
-
-  const toggleDemoMode = () => {
-    const newMode = !isPremium;
-    setIsPremium(newMode);
-
-    if (newMode) {
-      localStorage.setItem('glorypicks_session_id', `premium_${Date.now()}`);
-    } else {
-      localStorage.setItem('glorypicks_session_id', `free_${Date.now()}`);
-    }
-
-    window.location.reload();
-  };
 
   const formatLatency = (latency: number | null) => {
     if (latency === null) return '--';
@@ -138,28 +114,6 @@ export function StatusBar() {
           <Clock className="h-3.5 w-3.5 text-text-tertiary" />
           <span className="text-text-secondary tabular-nums">{formatLastUpdate(lastUpdate)}</span>
         </div>
-
-        <Button
-          variant="ghost"
-          size="sm"
-          onClick={toggleDemoMode}
-          className={cn(
-            'hidden md:flex items-center gap-1.5 text-[10px] font-mono uppercase tracking-[0.14em]',
-            isPremium ? 'text-accent-bullish' : 'text-text-tertiary'
-          )}
-        >
-          {isPremium ? (
-            <>
-              <Sparkles className="h-3.5 w-3.5" />
-              Premium
-            </>
-          ) : (
-            <>
-              <User className="h-3.5 w-3.5" />
-              Free
-            </>
-          )}
-        </Button>
 
         <div className="hidden font-mono uppercase tracking-[0.18em] text-accent-primary/85 md:block">
           GloryPicks · v3

@@ -17,7 +17,7 @@ import { useWebSocket } from '@/hooks/useWebSocket';
 import { fetchICTMap, filterICTAnnotations } from '@/lib/ict-map';
 import type { Interval, Signal } from '@/types';
 import { useStore } from '@/lib/store';
-import { getSessionId } from '@/lib/session';
+import { getTierLimits } from '@/lib/journalApi';
 import { cn } from '@/lib/utils';
 import {
   Activity,
@@ -360,9 +360,17 @@ export default function HomePage() {
   }, []);
 
   useEffect(() => {
-    if (getSessionId().startsWith('premium_')) {
-      setIsPremium(true);
-    }
+    let cancelled = false;
+    getTierLimits()
+      .then((limits) => {
+        if (!cancelled) setIsPremium(limits.is_premium);
+      })
+      .catch(() => {
+        if (!cancelled) setIsPremium(false);
+      });
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
