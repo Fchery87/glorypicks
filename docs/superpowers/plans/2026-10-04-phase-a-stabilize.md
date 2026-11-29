@@ -2,7 +2,7 @@
 
 > **Repository note (2026-11-27):** Task 13 was executed as a cleanup in which the stale root status/summary documents and the original planning scaffold were **deleted** (still recoverable from git history) rather than moved to `docs/archive/`. `SECURITY.md` and `QUICKSTART.md` were also removed because their claims were stale; `README.md` and `AGENTS.md` now carry the current setup and security status. The rest of this plan remains the implementation source of truth for Phase A.
 
-> **Status (2026-11-28):** Tasks 1-4 are complete on `main`: PR #1 merged, uv and pnpm toolchains are in place, and the backend static gate is green. Tasks 5 and 6 are complete on `feat/phase-a-demo-mode`: deterministic demo data sits behind `DEMO_MODE`, one market-data service reports provenance, and missing data returns 503 `provider_unavailable` instead of synthetic candles. Task 7 is next and later tasks remain unchecked.
+> **Status (2026-11-28):** Tasks 1-4 are complete on `main`: PR #1 merged, uv and pnpm toolchains are in place, and the backend static gate is green. Tasks 5-7 are complete on `feat/phase-a-demo-mode`: deterministic demo data sits behind `DEMO_MODE`, one market-data service reports provenance, missing data returns 503 `provider_unavailable`, and the client-side Premium toggle is gone. Task 8 is next and later tasks remain unchecked.
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
@@ -1297,7 +1297,7 @@ Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
 **Interfaces:**
 - Produces: `settings.PREMIUM_SESSION_IDS: str` and `settings.premium_session_ids -> frozenset[str]`.
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 Create `backend/tests/test_tier.py`:
 
@@ -1325,12 +1325,14 @@ def test_allowlisted_session_is_premium() -> None:
     assert body["is_premium"] is True
 ```
 
-- [ ] **Step 2: Run it to make sure it fails**
+- [x] **Step 2: Run it to make sure it fails**
 
 Run: `uv run pytest tests/test_tier.py -v`
 Expected: `test_premium_prefix_no_longer_grants_premium` FAILS because `is_premium` is `True`.
 
-- [ ] **Step 3: Add the allowlist setting**
+> **Outcome (2026-11-28):** both tests passed immediately. Review finding C2 was already fixed in `backend/app/db.py`: `_is_premium_user` reads the `sessions.premium` column and only `grant_premium` sets it. Steps 3-5 below were skipped instead of adding a second, weaker source of truth in config. The test signs a token with `issue_token` so a *stored* premium-prefixed session is proven free without a grant, which is stronger than testing an unknown id.
+
+- [x] **Step 3: Add the allowlist setting**
 
 In `backend/app/config.py`, after `DEMO_MODE`, add:
 
@@ -1348,7 +1350,7 @@ and after `provider_priority_list`, add:
         return frozenset(item.strip() for item in self.PREMIUM_SESSION_IDS.split(",") if item.strip())
 ```
 
-- [ ] **Step 4: Use it in the journal service**
+- [x] **Step 4: Use it in the journal service**
 
 In `backend/app/services/journal_service.py`, add `from app.config import settings`, then replace the body of `_is_premium_user` with:
 
@@ -1357,7 +1359,7 @@ In `backend/app/services/journal_service.py`, add `from app.config import settin
         return user_id in settings.premium_session_ids
 ```
 
-- [ ] **Step 5: Keep the existing premium tests premium**
+- [x] **Step 5: Keep the existing premium tests premium**
 
 In `backend/tests/conftest.py`, add after the `DEMO_MODE` line:
 
@@ -1373,18 +1375,18 @@ os.environ["PREMIUM_SESSION_IDS"] = ",".join(
 
 These are exactly the IDs that the old `startswith("premium_")` rule treated as premium in the existing tests.
 
-- [ ] **Step 6: Run the backend tests**
+- [x] **Step 6: Run the backend tests**
 
 Run: `uv run pytest -q`
 Expected: 82 passed.
 
-- [ ] **Step 7: Remove the client-side Premium toggle**
+- [x] **Step 7: Remove the client-side Premium toggle**
 
 In `frontend/components/layout/StatusBar.tsx`:
 1. Delete the `isPremium` state, the `useEffect` that reads `glorypicks_session_id`, the `toggleDemoMode` function, and the whole `<Button ... onClick={toggleDemoMode}>...</Button>` element.
 2. Remove imports that are now unused (`useState`, `useEffect`, `Button`, `Sparkles`, `User`).
 
-- [ ] **Step 8: Read tier from the server on the dashboard**
+- [x] **Step 8: Read tier from the server on the dashboard**
 
 In `frontend/app/page.tsx`, add `import { getTierLimits } from '@/lib/journalApi';` and replace the effect at lines 326–330 with:
 
@@ -1406,12 +1408,12 @@ In `frontend/app/page.tsx`, add `import { getTierLimits } from '@/lib/journalApi
 
 If `getSessionId` is no longer used in `page.tsx`, remove its import.
 
-- [ ] **Step 9: Frontend checks**
+- [x] **Step 9: Frontend checks**
 
 Run: `pnpm lint && pnpm typecheck && pnpm test`
 Expected: all pass.
 
-- [ ] **Step 10: Commit**
+- [x] **Step 10: Commit**
 
 ```bash
 git add backend/app backend/tests frontend/components/layout/StatusBar.tsx frontend/app/page.tsx
