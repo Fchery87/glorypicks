@@ -2,7 +2,7 @@
 
 > **Repository note (2026-11-27):** Task 13 was executed as a cleanup in which the stale root status/summary documents and the original planning scaffold were **deleted** (still recoverable from git history) rather than moved to `docs/archive/`. `SECURITY.md` and `QUICKSTART.md` were also removed because their claims were stale; `README.md` and `AGENTS.md` now carry the current setup and security status. The rest of this plan remains the implementation source of truth for Phase A.
 
-> **Status (2026-11-28):** Tasks 1-4 are complete on `main`: PR #1 merged, uv and pnpm toolchains are in place, and the backend static gate is green. Tasks 5-7 are complete on `feat/phase-a-demo-mode`: deterministic demo data sits behind `DEMO_MODE`, one market-data service reports provenance, missing data returns 503 `provider_unavailable`, and the client-side Premium toggle is gone. Task 8 is next and later tasks remain unchecked.
+> **Status (2026-11-28):** Tasks 1-4 are complete on `main`: PR #1 merged, uv and pnpm toolchains are in place, and the backend static gate is green. Tasks 5-8 are complete on `feat/phase-a-demo-mode`: deterministic demo data sits behind `DEMO_MODE`, one market-data service reports provenance, missing data returns 503 `provider_unavailable`, the client-side Premium toggle is gone, and rate limits, a WebSocket origin check, and safe Content-Length parsing are in place. Task 9 is next and later tasks remain unchecked.
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
@@ -1435,7 +1435,7 @@ Run this from the repository root.
 **Interfaces:**
 - Produces: `app.middleware.rate_limit.limiter`, `rate_limit_exceeded_handler`, and the settings `RATE_LIMIT_DEFAULT` and `RATE_LIMIT_SIGNAL`.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 Create `backend/tests/test_security_controls.py`:
 
@@ -1504,12 +1504,12 @@ def test_request_size_middleware_handles_malformed_and_large_bodies() -> None:
     assert asyncio.run(_status_for([(b"content-length", b"5")])) == 200
 ```
 
-- [ ] **Step 2: Run them to make sure they fail**
+- [x] **Step 2: Run them to make sure they fail**
 
 Run: `uv run pytest tests/test_security_controls.py -v`
 Expected: 3 FAIL. The rate-limit test gets `[200, 200, 200]`. The WebSocket test raises no disconnect. The malformed-length case raises `ValueError` instead of returning 400.
 
-- [ ] **Step 3: Settings**
+- [x] **Step 3: Settings**
 
 In `backend/app/config.py`, after `CACHE_TTL_SECONDS`, add:
 
@@ -1519,7 +1519,7 @@ In `backend/app/config.py`, after `CACHE_TTL_SECONDS`, add:
     RATE_LIMIT_SIGNAL: str = "30/minute"
 ```
 
-- [ ] **Step 4: Shared limiter**
+- [x] **Step 4: Shared limiter**
 
 Create `backend/app/middleware/rate_limit.py`:
 
@@ -1554,7 +1554,7 @@ async def rate_limit_exceeded_handler(request: Request, exc: Exception) -> JSONR
     )
 ```
 
-- [ ] **Step 5: Wire it into the app**
+- [x] **Step 5: Wire it into the app**
 
 In `backend/app/main.py`:
 1. Delete the `limiter = Limiter(...)` line, the slowapi imports, the `cast` import and the existing `app.add_exception_handler(RateLimitExceeded, ...)` block.
@@ -1575,7 +1575,9 @@ app.add_middleware(SlowAPIMiddleware)
 app.add_exception_handler(RateLimitExceeded, rate_limit_exceeded_handler)
 ```
 
-- [ ] **Step 6: Apply the stricter limit to signal routes and exempt health**
+> **Deviation (2026-11-28):** this FastAPI version wraps included routers in `_IncludedRouter`, so slowapi's `SlowAPIMiddleware` cannot resolve the endpoint and skips every default-limit check. A live probe of 130 `/data` requests returned no 429. `DefaultRateLimitMiddleware` in `app/middleware/rate_limit.py` now checks the shared limit directly under a stable target name, skips `/health`, and reuses the same 429 response. A regression test sends 121 `/data` requests. `@limiter.exempt` on `/health` needs a targeted `# type: ignore[untyped-decorator]` because slowapi ships no decorator types.
+
+- [x] **Step 6: Apply the stricter limit to signal routes and exempt health**
 
 In `backend/app/routers/signal.py`, add `from fastapi import Request` (merge it into the existing fastapi import) and `from app.middleware.rate_limit import limiter, signal_limit`. Decorate both routes and add a `request: Request` first parameter, which slowapi requires:
 
@@ -1601,7 +1603,7 @@ async def get_ict_analysis(
 
 In `backend/app/routers/health.py`, import `limiter` and add `@limiter.exempt` directly under the `/health` route decorator.
 
-- [ ] **Step 7: Reset limiter state between tests**
+- [x] **Step 7: Reset limiter state between tests**
 
 Append to `backend/tests/conftest.py`:
 
@@ -1619,7 +1621,7 @@ def reset_rate_limits() -> Iterator[None]:
     yield
 ```
 
-- [ ] **Step 8: Reject foreign WebSocket origins**
+- [x] **Step 8: Reject foreign WebSocket origins**
 
 In `backend/app/routers/websocket.py`, at the very start of `websocket_endpoint` (before `requested_symbols = ...`), add:
 
@@ -1632,7 +1634,7 @@ In `backend/app/routers/websocket.py`, at the very start of `websocket_endpoint`
 
 Browsers always send `Origin`. Non-browser clients without one are allowed until Phase B adds token authentication.
 
-- [ ] **Step 9: Handle malformed Content-Length**
+- [x] **Step 9: Handle malformed Content-Length**
 
 In `backend/app/middleware/__init__.py`, replace the body of `RequestSizeLimitMiddleware.dispatch` with:
 
@@ -1660,12 +1662,12 @@ In `backend/app/middleware/__init__.py`, replace the body of `RequestSizeLimitMi
 
 While in that file, delete the `"X-XSS-Protection": "1; mode=block",` header. It is deprecated, and Task 3 removed it from the frontend too.
 
-- [ ] **Step 10: Run tests and static checks**
+- [x] **Step 10: Run tests and static checks**
 
 Run: `uv run pytest -q && uv run ruff format app tests && uv run ruff check app tests && uv run mypy app/`
-Expected: 85 passed, and static checks clean.
+Expected: 85 passed, and static checks clean. Actual on 2026-11-28: 91 passed (87 before this task plus 4 new tests), and all static checks clean.
 
-- [ ] **Step 11: Commit**
+- [x] **Step 11: Commit**
 
 ```bash
 git add app tests
