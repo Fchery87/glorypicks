@@ -2,41 +2,40 @@ name: Backend CI
 
 on:
   push:
-    branches: [main, develop]
-    paths:
-      - 'backend/**'
-      - '.github/workflows/backend.yml'
+    branches: [main]
+    paths: ['backend/**', '.github/workflows/backend.yml']
   pull_request:
-    branches: [main, develop]
-    paths:
-      - 'backend/**'
-      - '.github/workflows/backend.yml'
+    paths: ['backend/**', '.github/workflows/backend.yml']
 
 permissions:
   contents: read
 
+concurrency:
+  group: backend-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
-  lint-and-test:
+  check:
     runs-on: ubuntu-latest
     defaults:
       run:
-        working-directory: ./backend
+        working-directory: backend
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
         with:
-          python-version: '3.12'
-      - uses: astral-sh/setup-uv@v7
-      - name: Install dependencies
-        run: uv sync --locked --group dev
-      - name: Run Ruff linter
-        run: uv run --locked ruff check app/
-      - name: Run Ruff formatter check
-        run: uv run --locked ruff format --check app/
-      - name: Run mypy type checker
-        run: uv run --locked mypy app/ --ignore-missing-imports
-      - name: Run pytest
-        run: uv run --locked pytest tests/ -v --tb=short
+          enable-cache: true
+      - run: uv sync --locked
+      - run: uv run ruff check app tests
+      - run: uv run ruff format --check app tests
+      - run: uv run mypy app
+      - run: uv run pytest -q
         env:
-          FINNHUB_API_KEY: test_key
-          ALPHAVANTAGE_API_KEY: test_key
+          DEMO_MODE: 'true'
+      - run: uv run pip-audit
+
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: docker build -t glorypicks-backend:ci backend

@@ -1,0 +1,11 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": ["config:recommended", "helpers:pinGitHubActionDigests"],
+  "minimumReleaseAge": "3 days",
+  "lockFileMaintenance": { "enabled": true, "schedule": ["before 6am on monday"] },
+  "packageRules": [
+    { "matchManagers": ["npm"], "matchUpdateTypes": ["patch", "minor"], "groupName": "frontend non-major" },
+    { "matchManagers": ["pep621"], "matchUpdateTypes": ["patch", "minor"], "groupName": "backend non-major" },
+    { "matchManagers": ["github-actions"], "groupName": "github actions" }
+  ]
+}
