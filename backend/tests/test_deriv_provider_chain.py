@@ -366,3 +366,59 @@ def test_cached_deriv_signal_kept_while_enabled(monkeypatch: pytest.MonkeyPatch)
 
     assert second == first
     assert doubles.calls == calls_after_first
+
+
+# --- Ticket 05: catalog crypto routing -------------------------------------
+
+
+@pytest.mark.parametrize("symbol", ["BTCUSD", "ETHUSD", "SOLUSD"])
+def test_catalog_crypto_uses_binance_outside_demo(
+    monkeypatch: pytest.MonkeyPatch, symbol: str
+) -> None:
+    _configure(monkeypatch, demo=False, deriv_enabled=False)
+    doubles = ProviderDoubles().patch(monkeypatch)
+    chain = market_data.provider_chain(symbol)
+    assert [source for _, source in chain] == ["binance"]
+    assert doubles.binance.constructions == 1
+
+
+@pytest.mark.parametrize("symbol", ["BTC/USDT", "BTCUSDT"])
+def test_existing_binance_forms_keep_working(monkeypatch: pytest.MonkeyPatch, symbol: str) -> None:
+    _configure(monkeypatch, demo=False, deriv_enabled=False)
+    doubles = ProviderDoubles().patch(monkeypatch)
+    chain = market_data.provider_chain(symbol)
+    assert [source for _, source in chain] == ["binance"]
+    assert doubles.binance.constructions == 1
+
+
+def test_catalog_crypto_keeps_demo_in_demo_mode(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The demo boundary is unchanged for catalog crypto symbols."""
+    _configure(monkeypatch, demo=True, deriv_enabled=True)
+    ProviderDoubles().patch(monkeypatch)
+    assert _shape(market_data.provider_chain("BTCUSD")) == [("DemoAdapter", "demo")]
+
+
+def test_catalog_crypto_appends_deriv_after_binance(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Deriv stays appended for its real crypto map entries, never first."""
+    _configure(monkeypatch, demo=False, deriv_enabled=True)
+    doubles = ProviderDoubles().patch(monkeypatch)
+    chain = market_data.provider_chain("BTCUSD")
+    assert [source for _, source in chain] == ["binance", "deriv"]
+    assert doubles.binance.constructions == 1
+    assert doubles.deriv.constructions == 1
+
+
+def test_catalog_crypto_fetch_prefers_binance_over_deriv(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A Binance hit for BTCUSD wins even when the Deriv fallback has candles."""
+    _configure(monkeypatch, demo=False, deriv_enabled=True)
+    doubles = ProviderDoubles().patch(monkeypatch)
+    doubles.binance.candles = _candles(20, offset=1.0)
+    doubles.deriv.candles = _candles(20, offset=5.0)
+
+    result = asyncio.run(fetch_candles("BTCUSD", Interval.H1, 20))
+
+    assert result.source == "binance"
+    assert result.candles == doubles.binance.candles
+    assert doubles.calls == ["binance"]
