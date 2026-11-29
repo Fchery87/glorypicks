@@ -9,7 +9,9 @@ from typing import Any
 
 from fastapi import APIRouter, Query, WebSocket, WebSocketDisconnect
 
+from app.adapters import deriv_symbols
 from app.adapters.binance_ws import binance_ws_manager
+from app.adapters.deriv_ws import deriv_ws_manager
 from app.adapters.finnhub_ws import finnhub_ws_manager
 from app.config import settings
 from app.models import Interval, Signal
@@ -28,6 +30,7 @@ class ConnectionManager:
     def __init__(self) -> None:
         self.active_connections: dict[str, set[WebSocket]] = {}
         self.provider_clients: dict[str, Any] = {}
+        self._cleanup_tasks: set[asyncio.Task[Any]] = set()
 
     async def connect(self, websocket: WebSocket, symbol: str) -> Any:
         """Accept and register a new connection."""
@@ -42,22 +45,45 @@ class ConnectionManager:
 
     def disconnect(self, websocket: WebSocket, symbol: str) -> Any:
         """Remove a connection."""
-        if symbol in self.active_connections:
-            self.active_connections[symbol].discard(websocket)
-            if not self.active_connections[symbol]:
-                del self.active_connections[symbol]
-                # Cleanup provider subscription if no more clients
-                asyncio.create_task(self._cleanup_provider(symbol))
+        if symbol not in self.active_connections:
+            return
+        connections = self.active_connections[symbol]
+        if websocket not in connections:
+            # A failed broadcast can already have removed this connection.
+            return
+        connections.discard(websocket)
+        if not connections:
+            del self.active_connections[symbol]
+        # Every /ws connection owns one provider subscription. Release one
+        # per disconnect; the Deriv client keeps the shared socket and
+        # forgets the upstream subscription only on the last subscriber.
+        task = asyncio.create_task(self._cleanup_provider(symbol))
+        self._cleanup_tasks.add(task)
+        task.add_done_callback(self._cleanup_tasks.discard)
+
+    async def wait_for_cleanups(self) -> None:
+        """Wait for queued provider cleanups before an endpoint exits."""
+        if self._cleanup_tasks:
+            await asyncio.gather(*list(self._cleanup_tasks), return_exceptions=True)
 
     async def _cleanup_provider(self, symbol: str) -> Any:
         """Cleanup provider WebSocket subscriptions."""
+        last_connection = not self.active_connections.get(symbol)
         try:
-            # Unsubscribe from Finnhub
-            await finnhub_ws_manager.unsubscribe_symbol(symbol)
-            # Close Binance client
-            await binance_ws_manager.close_client(symbol)
+            # Drop one Deriv subscriber. The client serializes this with
+            # subscribe, so a cleanup racing a new connection cannot close a
+            # socket that is still in use.
+            await deriv_ws_manager.unsubscribe_symbol(symbol)
         except Exception as e:
-            logger.error(f"Error cleaning up provider for {symbol}: {e}")
+            logger.error(f"Error cleaning up Deriv for {symbol}: {e}")
+        if last_connection:
+            try:
+                # Finnhub and Binance have no per-connection bookkeeping, so
+                # release them only when no local client needs them.
+                await finnhub_ws_manager.unsubscribe_symbol(symbol)
+                await binance_ws_manager.close_client(symbol)
+            except Exception as e:
+                logger.error(f"Error cleaning up provider for {symbol}: {e}")
 
     async def broadcast_to_symbol(self, symbol: str, message: dict[str, Any]) -> Any:
         """Broadcast message to all connections subscribed to a symbol."""
@@ -89,6 +115,18 @@ async def send_heartbeat(websocket: WebSocket) -> Any:
             )
     except Exception:
         pass
+
+
+def should_use_deriv(symbol: str) -> bool:
+    """Select Deriv only for opted-in symbols the map marks as Deriv-owned."""
+    if not settings.DERIV_ENABLED or not settings.DERIV_APP_ID.strip():
+        return False
+    kind = deriv_symbols.classify(symbol)
+    if kind not in ("prefer_deriv", "synthetic"):
+        return False
+    # ADR 0001: synthetic indices stay behind DEMO_MODE; they are never shown
+    # as an ordinary real-market feed.
+    return kind != "synthetic" or bool(settings.DEMO_MODE)
 
 
 async def setup_provider_stream(
@@ -131,6 +169,20 @@ async def setup_provider_stream(
                     )
         except Exception as e:
             logger.error(f"Error handling provider update: {e}")
+
+    # Deriv-owned symbols use the multiplexed Deriv client. Its ticks already
+    # carry a GloryPicks symbol and a deriv/deriv_synthetic source label.
+    if should_use_deriv(symbol):
+        logger.info(f"Setting up Deriv WebSocket stream for {symbol}")
+        try:
+            deriv_client = await deriv_ws_manager.get_client(symbol, on_provider_update)
+        except Exception as e:
+            logger.warning(f"Deriv stream setup failed for {symbol}: {e}")
+            return None
+        if deriv_client:
+            return deriv_client
+        logger.warning(f"Failed to setup Deriv stream for {symbol}; using fallback polling")
+        return None
 
     # Determine if crypto or stock/forex
     is_crypto = "/" in symbol or "USDT" in symbol.upper()
@@ -333,6 +385,7 @@ async def websocket_endpoint(
         # Cleanup
         for subscribed_symbol in normalized_symbols:
             manager.disconnect(websocket, subscribed_symbol)
+        await manager.wait_for_cleanups()
 
         # Cancel background tasks
         tasks: list[asyncio.Task[Any]] = [task for task in signal_tasks]
