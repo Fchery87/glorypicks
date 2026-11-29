@@ -2,7 +2,7 @@
 
 > **Repository note (2026-11-27):** Task 13 was executed as a cleanup in which the stale root status/summary documents and the original planning scaffold were **deleted** (still recoverable from git history) rather than moved to `docs/archive/`. `SECURITY.md` and `QUICKSTART.md` were also removed because their claims were stale; `README.md` and `AGENTS.md` now carry the current setup and security status. The rest of this plan remains the implementation source of truth for Phase A.
 
-> **Status (2026-11-28):** Tasks 1-4 are complete on `main`: PR #1 merged, uv and pnpm toolchains are in place, and the backend static gate is green. Tasks 5-8 are complete on `feat/phase-a-demo-mode`: deterministic demo data sits behind `DEMO_MODE`, one market-data service reports provenance, missing data returns 503 `provider_unavailable`, the client-side Premium toggle is gone, and rate limits, a WebSocket origin check, and safe Content-Length parsing are in place. Task 9 is next and later tasks remain unchecked.
+> **Status (2026-11-28):** Tasks 1-4 are complete on `main`: PR #1 merged, uv and pnpm toolchains are in place, and the backend static gate is green. Tasks 5-9 are complete on `feat/phase-a-demo-mode`: deterministic demo data sits behind `DEMO_MODE`, one market-data service reports provenance, missing data returns 503 `provider_unavailable`, the client-side Premium toggle is gone, rate limits plus a WebSocket origin check and safe Content-Length parsing are in place, and the dashboard flags demo data in the status bar. Task 10 is next and later tasks remain unchecked.
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
@@ -1688,7 +1688,7 @@ Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
 - Consumes: the backend `source` and `data_sources` fields (Task 6).
 - Produces: `DataSource` type, `dataSourceLabel(source: DataSource): string`, `summarizeDataSources(sources: readonly DataSource[]): DataSource | null`, and the store fields `dataSource` and `setDataSource`.
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 Create `frontend/lib/__tests__/dataSource.test.ts`:
 
@@ -1721,12 +1721,12 @@ describe('summarizeDataSources', () => {
 });
 ```
 
-- [ ] **Step 2: Run it to make sure it fails**
+- [x] **Step 2: Run it to make sure it fails**
 
 Run: `pnpm test`
 Expected: FAIL with `Failed to resolve import "@/lib/dataSource"`.
 
-- [ ] **Step 3: Add the type**
+- [x] **Step 3: Add the type**
 
 In `frontend/types/index.ts`, after the `MiniSignal` type, add:
 
@@ -1736,7 +1736,7 @@ export type DataSource = 'finnhub' | 'alphavantage' | 'binance' | 'demo';
 
 In `ICTMapResponse`, after `updated_at: string;`, add `source: DataSource;`. In `Signal`, add `data_sources?: Partial<Record<Interval, DataSource>>;`.
 
-- [ ] **Step 4: Implement the helpers**
+- [x] **Step 4: Implement the helpers**
 
 Create `frontend/lib/dataSource.ts`:
 
@@ -1762,12 +1762,12 @@ export function summarizeDataSources(sources: readonly DataSource[]): DataSource
 }
 ```
 
-- [ ] **Step 5: Run the test**
+- [x] **Step 5: Run the test**
 
 Run: `pnpm test`
-Expected: all pass (55 + 5).
+Expected: all pass (55 + 5). Actual on 2026-11-28: 67 passed (62 before this task plus 5 new).
 
-- [ ] **Step 6: Store the source**
+- [x] **Step 6: Store the source**
 
 In `frontend/lib/store.ts`, import `DataSource` with the other types from `@/types`. In the state interface, after `setDataError: (error: string | null) => void;`, add:
 
@@ -1783,7 +1783,7 @@ In the initializer, after `setDataError: (dataError) => set({ dataError }),`, ad
   setDataSource: (dataSource) => set({ dataSource }),
 ```
 
-- [ ] **Step 7: Record it when candles load**
+- [x] **Step 7: Record it when candles load**
 
 In `frontend/app/page.tsx`:
 1. Import `summarizeDataSources` from `@/lib/dataSource` and `DataSource` from `@/types`.
@@ -1793,7 +1793,7 @@ In `frontend/app/page.tsx`:
 5. At the start of the `catch` block, add `setDataSource(null);`.
 6. Add `setDataSource` to that effect's dependency array.
 
-- [ ] **Step 8: Render the badge**
+- [x] **Step 8: Render the badge**
 
 In `frontend/components/layout/StatusBar.tsx`:
 1. Add `dataSource` to the `useStore()` destructuring.
@@ -1821,16 +1821,18 @@ In `frontend/components/layout/StatusBar.tsx`:
         )}
 ```
 
-- [ ] **Step 9: Frontend checks**
+- [x] **Step 9: Frontend checks**
 
 Run: `pnpm lint && pnpm format:check && pnpm typecheck && pnpm test && pnpm build`
 Expected: all pass.
 
-- [ ] **Step 10: Live check**
+- [x] **Step 10: Live check**
 
 Start the backend with `DEMO_MODE=true uv run uvicorn app.main:app --port 8000` and the frontend with `pnpm dev`. Open http://localhost:3000. Expected: the status bar shows a warning-coloured "DEMO DATA" badge, and hovering it shows "Synthetic prices. This is not real market data." Restart the backend with `DEMO_MODE=false` and no API keys, then reload. Expected: an error toast reads "Market data is temporarily unavailable for AAPL." and no badge is shown.
 
-- [ ] **Step 11: Commit**
+> **Result (2026-11-28):** verified in the browser on `http://localhost:3100` (port 3000 is occupied locally by another app), with `localhost:3100` added to the backend's `ALLOWED_ORIGINS` for the check only. With `DEMO_MODE=true` the status bar showed `DEMO DATA` with the exact warning tooltip; with `DEMO_MODE=false` the page showed "Market data is temporarily unavailable for AAPL." and no badge. All other frontend checks passed: lint, format, typecheck, 67 tests, production build.
+
+- [x] **Step 11: Commit**
 
 ```bash
 git add types/index.ts lib/dataSource.ts lib/__tests__/dataSource.test.ts lib/store.ts app/page.tsx components/layout/StatusBar.tsx
