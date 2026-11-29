@@ -2,7 +2,7 @@
 
 > **Repository note (2026-11-27):** Task 13 was executed as a cleanup in which the stale root status/summary documents and the original planning scaffold were **deleted** (still recoverable from git history) rather than moved to `docs/archive/`. `SECURITY.md` and `QUICKSTART.md` were also removed because their claims were stale; `README.md` and `AGENTS.md` now carry the current setup and security status. The rest of this plan remains the implementation source of truth for Phase A.
 
-> **Status (2026-11-28):** Tasks 1-4 are complete on `main`: PR #1 merged, uv and pnpm toolchains are in place, and the backend static gate is green. Tasks 5-11 are complete on `feat/phase-a-demo-mode`: deterministic demo data behind `DEMO_MODE`, one market-data service with provenance and 503 on failure, no client-side Premium toggle, rate limits plus WebSocket origin and Content-Length controls, a dashboard badge that flags demo data, a local verify script matching CI plus audits (11/11 green), and multi-stage non-root container definitions with working healthcheck commands (image build pending a Docker-enabled host). Task 12 is next and later tasks remain unchecked.
+> **Status (2026-11-28):** Tasks 1-4 are complete on `main`: PR #1 merged, uv and pnpm toolchains are in place, and the backend static gate is green. Tasks 5-12 are complete on `feat/phase-a-demo-mode`: deterministic demo data behind `DEMO_MODE`, one market-data service with provenance and 503 on failure, no client-side Premium toggle, rate limits plus WebSocket origin and Content-Length controls, a dashboard badge that flags demo data, a local verify script matching CI plus audits (11/11 green), multi-stage non-root container definitions with working healthchecks, and hardened CI with CodeQL, Renovate and SHA-pinned actions. Task 13 is next but needs the owner to confirm the license before any file changes; later tasks remain unchecked.
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
@@ -2063,7 +2063,7 @@ Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
 - Modify: `.github/workflows/backend.yml`, `.github/workflows/frontend.yml`
 - Create: `.github/workflows/codeql.yml`, `renovate.json`
 
-- [ ] **Step 1: Backend workflow**
+- [x] **Step 1: Backend workflow**
 
 Replace `.github/workflows/backend.yml` with:
 
@@ -2111,7 +2111,7 @@ jobs:
       - run: docker build -t glorypicks-backend:ci backend
 ```
 
-- [ ] **Step 2: Frontend workflow**
+- [x] **Step 2: Frontend workflow**
 
 Replace `.github/workflows/frontend.yml` with:
 
@@ -2166,7 +2166,7 @@ jobs:
       - run: docker build -t glorypicks-frontend:ci frontend
 ```
 
-- [ ] **Step 3: CodeQL**
+- [x] **Step 3: CodeQL**
 
 Create `.github/workflows/codeql.yml`:
 
@@ -2200,7 +2200,7 @@ jobs:
       - uses: github/codeql-action/analyze@v4
 ```
 
-- [ ] **Step 4: Renovate**
+- [x] **Step 4: Renovate**
 
 Create `renovate.json`:
 
@@ -2220,7 +2220,7 @@ Create `renovate.json`:
 
 The owner installs the Renovate GitHub App on `Fchery87/glorypicks` for this to take effect. Also ask the owner to enable secret scanning with push protection in the repository's security settings. These are account actions, not code.
 
-- [ ] **Step 5: Pin actions to commit SHAs**
+- [x] **Step 5: Pin actions to commit SHAs**
 
 Install pinact (https://github.com/suzuki-shunsuke/pinact), then run from the repository root:
 
@@ -2230,7 +2230,9 @@ pinact run -u
 
 Expected: each `uses: owner/action@vN` becomes `uses: owner/action@<40-char sha> # vN.x.y`, at the latest release. Check with `grep -n "uses:" .github/workflows/*.yml`. Every line should contain a 40-character SHA.
 
-- [ ] **Step 6: Commit and push**
+> **Outcome (2026-11-28):** `pinact` v5.0.2 was vetted first (official repo `suzuki-shunsuke/pinact`, MIT, signed releases with checksums/SBOM, recent release) and installed with `go install github.com/suzuki-shunsuke/pinact/v5/cmd/pinact@v5.0.2`. `pinact run -u` pinned all 10 `uses:` lines to 40-character SHAs with version comments (checkout v7.0.1, setup-uv v10.4.0, pnpm/action-setup v6.1.1, setup-node v7.1.0, codeql-action v4.39.5); `pinact run --check` exited 0.
+
+- [x] **Step 6: Commit and push**
 
 ```bash
 git add .github renovate.json
@@ -2241,6 +2243,8 @@ git push
 ```
 
 Expected: on the PR, Backend CI, Frontend CI and CodeQL all pass. If a job fails, read its log with `gh run view --log-failed` and fix the cause in this task.
+
+> **Verification note (2026-11-28):** all three workflow files and `renovate.json` parse correctly. The exact backend CI commands were run locally with `DEMO_MODE=true` and no provider keys: Ruff, format check, `mypy app` (without `--ignore-missing-imports`), 95 pytest tests and `pip-audit` all passed. Frontend commands were already verified in Task 10. The workflows only trigger on `main` pushes and pull requests, so pushing this feature branch cannot start them; actual GitHub job results remain to be seen on the PR. Owner account actions are still pending: install the Renovate GitHub App on `Fchery87/glorypicks` and enable secret scanning with push protection.
 
 ---
 
