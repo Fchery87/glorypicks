@@ -2,6 +2,8 @@
 
 > **Repository note (2026-11-27):** Task 13 was executed as a cleanup in which the stale root status/summary documents and the original planning scaffold were **deleted** (still recoverable from git history) rather than moved to `docs/archive/`. `SECURITY.md` and `QUICKSTART.md` were also removed because their claims were stale; `README.md` and `AGENTS.md` now carry the current setup and security status. The rest of this plan remains the implementation source of truth for Phase A.
 
+> **Status (2026-11-28):** Tasks 1-4 are complete on `main`: PR #1 merged, uv and pnpm toolchains are in place, and the backend static gate is green. Task 5 is next; later tasks remain unchecked.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Get GloryPicks to a committed, CI-green, honest baseline. Stop serving synthetic prices as real, close the Premium spoof, apply the documented security controls, and bring tooling up to October 2026 standards.
@@ -51,18 +53,18 @@
 
 **Files:** none changed. This task commits existing work.
 
-- [ ] **Step 1: Create the branch**
+- [x] **Step 1: Create the branch**
 
 ```bash
 git switch -c chore/phase-a-stabilize
 ```
 
-- [ ] **Step 2: Confirm nothing secret is staged**
+- [x] **Step 2: Confirm nothing secret is staged**
 
 Run: `git status --short`
 Expected: only `M` and `??` entries under `backend/`, `frontend/`, `docs/`, `.audit/` and `scripts/`, plus the untracked `GloryPicks_planning_scaffold/` and `memories/` if present. Run `git check-ignore backend/.env frontend/.env.local`. Expected: both paths printed, meaning they are ignored. If either is not printed, stop and ask the owner.
 
-- [ ] **Step 3: Commit backend work**
+- [x] **Step 3: Commit backend work**
 
 ```bash
 git add backend/app backend/tests
@@ -71,7 +73,7 @@ git commit -m "feat(backend): ICT map, trade plans, alerts, discovery, journal r
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
 ```
 
-- [ ] **Step 4: Commit frontend work**
+- [x] **Step 4: Commit frontend work**
 
 ```bash
 git add frontend
@@ -80,7 +82,7 @@ git commit -m "feat(frontend): ICT map panel, trade plan panel, multi-symbol soc
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
 ```
 
-- [ ] **Step 5: Commit docs, audit trail and scripts**
+- [x] **Step 5: Commit docs, audit trail and scripts**
 
 ```bash
 git add docs .audit scripts
@@ -89,7 +91,7 @@ git commit -m "docs: release plans, audit trail, verification script, enterprise
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
 ```
 
-- [ ] **Step 6: Push and open a draft PR (ask the owner before running; this publishes the branch)**
+- [x] **Step 6: Push and open a draft PR (ask the owner before running; this publishes the branch)**
 
 ```bash
 git push -u origin chore/phase-a-stabilize
@@ -109,7 +111,7 @@ Expected: a PR URL is printed. CI runs and fails on mypy and ruff format. That f
 - Create: `backend/.python-version`, `backend/uv.lock`
 - Delete: `backend/requirements.txt`
 
-- [ ] **Step 1: Pin the interpreter**
+- [x] **Step 1: Pin the interpreter**
 
 Create `backend/.python-version`:
 
@@ -117,7 +119,7 @@ Create `backend/.python-version`:
 3.12
 ```
 
-- [ ] **Step 2: Replace the `[project]` table in `backend/pyproject.toml`**
+- [x] **Step 2: Replace the `[project]` table in `backend/pyproject.toml`**
 
 Replace lines 1–5 (`[project]` through `requires-python = ">=3.10"`) with:
 
@@ -135,7 +137,7 @@ dev = []
 
 Leave the `[tool.*]` sections unchanged.
 
-- [ ] **Step 3: Add runtime and dev dependencies with uv**
+- [x] **Step 3: Add runtime and dev dependencies with uv**
 
 `aiohttp`, `requests` and `pydantic[email]` are not imported anywhere in `app/` or `tests/`, so they are dropped. `python-dotenv` arrives through `pydantic-settings`.
 
@@ -146,24 +148,24 @@ uv add --dev "pytest>=9.0.3" pytest-asyncio ruff mypy pip-audit
 
 Expected: `uv.lock` is created and `.venv/` is populated. If resolution fails because `fastapi` caps `starlette` below 1.3.1, run `uv add "fastapi[standard]@latest"` and retry the first command.
 
-- [ ] **Step 4: Remove the old requirements file and venv**
+- [x] **Step 4: Remove the old requirements file and venv**
 
 ```bash
 git rm requirements.txt
 rm -rf venv
 ```
 
-- [ ] **Step 5: Run the test suite on the new environment**
+- [x] **Step 5: Run the test suite on the new environment**
 
 Run: `uv run pytest -q`
 Expected: 66 passed. If Starlette 1.x breaks a test, fix the call site to the current Starlette API before continuing. Common breaks are removed `on_event` handlers and changed `TestClient` keyword arguments.
 
-- [ ] **Step 6: Audit**
+- [x] **Step 6: Audit**
 
 Run: `uv run pip-audit`
 Expected: `No known vulnerabilities found`. If an advisory remains, `uv add "<package>>=<fixed version from the advisory>"` and re-run.
 
-- [ ] **Step 7: Commit**
+- [x] **Step 7: Commit**
 
 ```bash
 git add pyproject.toml uv.lock .python-version
@@ -181,7 +183,7 @@ Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
 - Create: `frontend/pnpm-lock.yaml`, `frontend/pnpm-workspace.yaml`
 - Delete: `frontend/package-lock.json`
 
-- [ ] **Step 1: Import the npm lockfile into pnpm**
+- [x] **Step 1: Import the npm lockfile into pnpm**
 
 ```bash
 corepack enable
@@ -192,7 +194,7 @@ git rm package-lock.json
 
 Expected: `pnpm-lock.yaml` exists and `package.json` now has a `"packageManager": "pnpm@<version>"` field.
 
-- [ ] **Step 2: Add supply-chain settings**
+- [x] **Step 2: Add supply-chain settings**
 
 Create `frontend/pnpm-workspace.yaml`:
 
@@ -203,7 +205,7 @@ onlyBuiltDependencies:
   - sharp
 ```
 
-- [ ] **Step 3: Declare the Node version**
+- [x] **Step 3: Declare the Node version**
 
 In `frontend/package.json`, add after `"private": true,`:
 
@@ -215,7 +217,7 @@ In `frontend/package.json`, add after `"private": true,`:
 
 Also delete the duplicate scripts `"dev:npm"` and `"type-check"`.
 
-- [ ] **Step 4: Install and upgrade Next.js to the latest 16.x**
+- [x] **Step 4: Install and upgrade Next.js to the latest 16.x**
 
 ```bash
 pnpm install
@@ -225,7 +227,7 @@ pnpm ignored-builds
 
 Expected: `pnpm ignored-builds` lists any packages whose install scripts were skipped. Add a package to `onlyBuiltDependencies` only if the build or tests fail without it.
 
-- [ ] **Step 5: Audit**
+- [x] **Step 5: Audit**
 
 Run: `pnpm audit --prod`
 Expected: no `high` or `critical` entries. If `sharp` is still reported (GHSA-f88m-g3jw-g9cj), add to `pnpm-workspace.yaml`:
@@ -237,7 +239,7 @@ overrides:
 
 Then run `pnpm install && pnpm audit --prod` again.
 
-- [ ] **Step 6: Build the CSP from the environment**
+- [x] **Step 6: Build the CSP from the environment**
 
 Replace the whole of `frontend/next.config.js` with:
 
@@ -284,7 +286,7 @@ const nextConfig = {
 module.exports = nextConfig;
 ```
 
-- [ ] **Step 7: Run the frontend checks**
+- [x] **Step 7: Run the frontend checks**
 
 ```bash
 pnpm lint && pnpm format:check && pnpm typecheck && pnpm test && pnpm build
@@ -292,11 +294,11 @@ pnpm lint && pnpm format:check && pnpm typecheck && pnpm test && pnpm build
 
 Expected: all pass (55 Vitest tests). If `format:check` fails only because of the new files, run `pnpm format` and re-check.
 
-- [ ] **Step 8: Live CSP check**
+- [x] **Step 8: Live CSP check**
 
 Run `pnpm build && pnpm start`. With the backend running (`uv run uvicorn app.main:app --port 8000`), open http://localhost:3000. Expected: the dashboard loads and the browser console shows no CSP violations.
 
-- [ ] **Step 9: Commit**
+- [x] **Step 9: Commit**
 
 ```bash
 git add package.json pnpm-lock.yaml pnpm-workspace.yaml next.config.js
@@ -317,7 +319,7 @@ Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
 **Interfaces:**
 - Produces: `Direction = Literal["bullish", "bearish", "neutral"]`, `Side = Literal["bullish", "bearish"]`, `parse_side(value: str) -> Side`, `parse_direction(value: str) -> Direction`, `side_from_signal_type(signal_type: str) -> Side`.
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 Create `backend/tests/test_directions.py`:
 
@@ -348,12 +350,12 @@ def test_side_from_signal_type_matches_previous_engine_rule() -> None:
     assert side_from_signal_type("mss_bearish") == "bearish"
 ```
 
-- [ ] **Step 2: Run it to make sure it fails**
+- [x] **Step 2: Run it to make sure it fails**
 
 Run: `uv run pytest tests/test_directions.py -v`
 Expected: FAIL with `ModuleNotFoundError: No module named 'app.engine.directions'`.
 
-- [ ] **Step 3: Create the module**
+- [x] **Step 3: Create the module**
 
 Create `backend/app/engine/directions.py`:
 
@@ -389,12 +391,12 @@ def side_from_signal_type(signal_type: str) -> Side:
     return "bullish" if any(token in signal_type for token in ("bullish", "buy")) else "bearish"
 ```
 
-- [ ] **Step 4: Run the test**
+- [x] **Step 4: Run the test**
 
 Run: `uv run pytest tests/test_directions.py -v`
 Expected: 3 passed.
 
-- [ ] **Step 5: Fix `ict_map_builder.py`**
+- [x] **Step 5: Fix `ict_map_builder.py`**
 
 1. Replace the `_signal_direction` function (lines 14–15) with this import, placed after the existing `from .smc_strategies import ...` line:
 
@@ -430,7 +432,7 @@ from .directions import Side, parse_side, side_from_signal_type
 7. In that loop, change `direction=_signal_direction(signal_type),` to `direction=side_from_signal_type(signal_type),`.
 8. Add `from typing import Literal` after `from collections.abc import Sequence`.
 
-- [ ] **Step 6: Fix `trade_plan.py`**
+- [x] **Step 6: Fix `trade_plan.py`**
 
 1. Add `from .directions import Side, side_from_signal_type` after `from .smc_strategies import SMCSignalResult`.
 2. Change `_Candidate.direction: str` to `direction: Side`.
@@ -448,7 +450,7 @@ from .directions import Side, parse_side, side_from_signal_type
     )
 ```
 
-- [ ] **Step 7: Fix `engine/__init__.py`**
+- [x] **Step 7: Fix `engine/__init__.py`**
 
 1. Extend the `from app.models import (...)` block with `FairValueGap`, `ICTAnnotation`, `ICTSignalType as ICTSignalTypeModel` and `OrderBlock`. Keep it alphabetised so ruff's isort rule passes.
 2. Add `from .directions import Direction, parse_direction, parse_side` after `from .ict_map_builder import build_ict_annotations`.
@@ -548,13 +550,13 @@ from .directions import Side, parse_side, side_from_signal_type
             ],
 ```
 
-- [ ] **Step 8: Fix the two service errors**
+- [x] **Step 8: Fix the two service errors**
 
 In `backend/app/services/alert_service.py`, inside `check_price`, change `recommendation="Neutral",` to `recommendation=Recommendation.NEUTRAL,` and add `Recommendation` to that file's `app.models` import.
 
 In `backend/app/services/journal_service.py`, change the `filter_trades` parameters `start_date=None,` and `end_date=None,` to `start_date: datetime | None = None,` and `end_date: datetime | None = None,`, and change `from datetime import timedelta` to `from datetime import datetime, timedelta`.
 
-- [ ] **Step 9: Format and type-check**
+- [x] **Step 9: Format and type-check**
 
 ```bash
 uv run ruff format app/ tests/
@@ -564,12 +566,12 @@ uv run mypy app/
 
 Expected: ruff reports no issues and mypy prints `Success: no issues found`. If the dependency upgrades in Task 2 introduced new mypy errors, fix them the same way: type the value at its source, never with `# type: ignore` or `cast`.
 
-- [ ] **Step 10: Run the full suite**
+- [x] **Step 10: Run the full suite**
 
 Run: `uv run pytest -q`
 Expected: 69 passed (66 + 3).
 
-- [ ] **Step 11: Commit**
+- [x] **Step 11: Commit**
 
 ```bash
 git add app tests

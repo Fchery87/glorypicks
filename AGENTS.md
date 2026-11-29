@@ -6,7 +6,7 @@ Read this first. It is the source of truth for how to work in this repo. Keep it
 
 GloryPicks is a real-time trading-signals dashboard for retail discretionary traders who use ICT (Inner Circle Trader) and Smart Money Concepts methods. It detects ICT structures from candles, blends them into a multi-timeframe signal (Swing or Scalp style), builds an ICT Map and a Trade Plan that is withheld unless its gates pass, streams prices and alerts over WebSockets, and keeps a trade journal.
 
-What matters most right now: making it enterprise ready. The direction is set in `docs/superpowers/specs/2026-10-04-enterprise-readiness-design.md`, the evidence is in `docs/ENTERPRISE_READINESS_REVIEW_2026-10.md`, and the active plan is `docs/superpowers/plans/2026-10-04-phase-a-stabilize.md`. Phase A Tasks 1 to 3 are on `main` (commit, uv, pnpm). Later Phase A tasks, such as `DEMO_MODE` gating, data provenance, rate limits and container fixes, are not on `main` yet.
+What matters most right now: making it enterprise ready. The direction is set in `docs/superpowers/specs/2026-10-04-enterprise-readiness-design.md`, the evidence is in `docs/ENTERPRISE_READINESS_REVIEW_2026-10.md`, and the active plan is `docs/superpowers/plans/2026-10-04-phase-a-stabilize.md`. Phase A Tasks 1 to 4 are on `main` (commit, uv, pnpm, static gate). Task 5 (deterministic demo data behind `DEMO_MODE`) is in progress on `feat/phase-a-demo-mode`; Task 6 (data provenance and 503) and later tasks such as rate limits and container fixes are not on `main` yet.
 
 ## Stack
 
