@@ -10,6 +10,11 @@ describe('dataSourceLabel', () => {
   it('labels real providers by name', () => {
     expect(dataSourceLabel('alphavantage')).toBe('Alpha Vantage');
   });
+
+  it('labels Deriv real and synthetic sources distinctly', () => {
+    expect(dataSourceLabel('deriv')).toBe('Deriv');
+    expect(dataSourceLabel('deriv_synthetic')).toBe('Deriv synthetic data');
+  });
 });
 
 describe('summarizeDataSources', () => {
@@ -23,5 +28,9 @@ describe('summarizeDataSources', () => {
 
   it('reports the first real provider otherwise', () => {
     expect(summarizeDataSources(['finnhub', 'alphavantage'])).toBe('finnhub');
+  });
+
+  it('keeps synthetic Deriv visible when intervals are mixed', () => {
+    expect(summarizeDataSources(['finnhub', 'deriv_synthetic'])).toBe('deriv_synthetic');
   });
 });

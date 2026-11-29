@@ -92,7 +92,7 @@ class DerivWebSocketClient:
         self.response_timeout = response_timeout
         self._socket: Any | None = None
         self._listen_task: asyncio.Task[None] | None = None
-        self._subscriptions: dict[str, int] = {}
+        self._subscriptions: dict[str, str | int] = {}
         self._subscribers: dict[str, list[PriceCallback]] = {}
         self._pending: dict[int, asyncio.Future[dict[str, Any]]] = {}
         self._lock = asyncio.Lock()
@@ -109,7 +109,7 @@ class DerivWebSocketClient:
         return self._socket is not None
 
     @property
-    def subscription_ids(self) -> dict[str, int]:
+    def subscription_ids(self) -> dict[str, str | int]:
         """Return Deriv subscription ids keyed by GloryPicks symbol."""
         return dict(self._subscriptions)
 
@@ -118,7 +118,7 @@ class DerivWebSocketClient:
         return len(self._subscribers.get(deriv_symbols.normalize(symbol), ()))
 
     def _uri(self) -> str:
-        """Build the legacy endpoint URI with the configured app id."""
+        """Build the configured endpoint URI with the app id in the query string."""
         if not self.app_id or "app_id=" in self.url:
             return self.url
         separator = "&" if "?" in self.url else "?"
@@ -181,12 +181,17 @@ class DerivWebSocketClient:
                 return False
             subscription = response.get("subscription")
             subscription_id = subscription.get("id") if isinstance(subscription, dict) else None
-            if not isinstance(subscription_id, int):
+            # Live Deriv returns a UUID string; older fixtures used integers.
+            if not isinstance(subscription_id, (str, int)) or not str(subscription_id).strip():
                 logger.error("Deriv subscription for %s carried no id", symbol)
                 return False
             self._subscriptions[gp_symbol] = subscription_id
             self._subscribers[gp_symbol] = [callback]
             logger.info("Subscribed to Deriv ticks for %s", gp_symbol)
+            # The first subscribe reply is itself a tick. It arrived before the
+            # callback was registered, so deliver it now rather than dropping it.
+            if "tick" in response:
+                await self._handle_tick(response)
             return True
 
     async def unsubscribe(self, symbol: str) -> None:
@@ -232,13 +237,13 @@ class DerivWebSocketClient:
                 logger.warning("Error closing Deriv socket: %s", exc)
 
     async def _send(self, payload: dict[str, Any]) -> None:
-        """Send one JSON request, including the app id when configured."""
+        """Send one JSON request; the app id belongs in the URL, not the body.
+
+        Deriv's public WebSocket endpoint rejects a body-level ``app_id``.
+        """
         if self._socket is None:
             raise ConnectionError("Deriv socket is not connected")
-        request = dict(payload)
-        if self.app_id:
-            request["app_id"] = self.app_id
-        await self._socket.send(json.dumps(request))
+        await self._socket.send(json.dumps(payload))
 
     def _reset_state(self) -> None:
         """Clear subscriptions and wake request waiters instead of leaving them hung."""

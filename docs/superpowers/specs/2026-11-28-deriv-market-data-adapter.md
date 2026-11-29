@@ -74,10 +74,10 @@ No frontend seam. No live Deriv endpoint is contacted by tests.
 
 ## Decisions that constrain the build
 
-- **Opt-in config:** add `DERIV_ENABLED: bool = False`, `DERIV_APP_ID: str = ""`, and `DERIV_WS_URL` defaulting to the current legacy endpoint. No new dependency: `websockets` is already used by `backend/app/adapters/binance_ws.py`. The endpoint default is provisional and may be changed without changing behaviour.
+- **Opt-in config:** `DERIV_ENABLED: bool = False`, `DERIV_APP_ID: str = ""`, and `DERIV_WS_URL` defaulting to the live-verified public endpoint `wss://api.derivws.com/trading/v1/options/ws/public`. The app id belongs in the URL query string only — Deriv rejects it in request bodies. No new dependency: `websockets` is already used by `backend/app/adapters/binance_ws.py`.
 - **Precedence:** `DEMO_MODE` wins. Deriv is appended after existing providers in the history chain, never inserted before them, and never auto-enabled. Inside `DEMO_MODE`, only explicitly mapped synthetic symbols may use Deriv; every other symbol stays on the deterministic `DemoAdapter`.
 - **Streaming selection:** provider choice for `/ws` is driven by the symbol map's flags (`prefer_deriv` or Deriv-only), not by reordering the history chain. Shared symbols keep their current Binance/Finnhub route.
-- **Source labels:** extend `DataSource` in `backend/app/models/__init__.py` with `"deriv"` and `"deriv_synthetic"`. Synthetic vs real is decided by the explicit symbol map, never by parsing arbitrary symbol strings. Backend labels are in scope; frontend rendering of the two new labels is a follow-up (see Out of scope).
+- **Source labels:** `DataSource` includes `"deriv"` and `"deriv_synthetic"` in both backend and frontend. Synthetic vs real is decided by the explicit symbol map, never by parsing arbitrary symbol strings. The frontend renders both labels and `summarizeDataSources` keeps `deriv_synthetic` visible when intervals are mixed, so generated data is never hidden behind a real provider label.
 - **Symbol map:** an explicit, code-level map of GloryPicks symbols to Deriv symbols, with a classification of `real`, `synthetic` and `prefer_deriv`, discoverable via `active_symbols`. Unknown symbols fail closed. No dynamic name guessing.
 - **Candle shape:** Deriv's `candles` response has no volume field; `Candle.v` is `0.0`. Granularity is a direct lookup from `Interval` to Deriv's allowed values; `W1` and `MO1` have no Deriv equivalent and fail closed. Volume-dependent engine checks must treat zero volume as unavailable, not as evidence.
 - **Connection model:** one multiplexed WebSocket per process, `req_id` per request, subscription IDs tracked, `forget` on the last unsubscribe for a symbol, close when no subscriptions remain. Invalid messages are logged and skipped; reconnect happens on the next subscribe. A single uvicorn worker is assumed; multi-worker coordination is out of scope.
@@ -87,7 +87,6 @@ No frontend seam. No live Deriv endpoint is contacted by tests.
 
 ## Out of scope
 
-- Any frontend change, including rendering labels for the two new sources. Until that follow-up, the dashboard may show an unrecognised source label for Deriv data.
 - Deriv trading/execution endpoints (`buy`, `sell`, `proposal`), OAuth, accounts, balances and markups.
 - Live `ohlc` candle pushes. Signals already recompute from history on a 60-second cycle.
 - Deriv support for `W1`/`MO1`, deep backtesting history storage, or long-term candle persistence.
@@ -97,7 +96,6 @@ No frontend seam. No live Deriv endpoint is contacted by tests.
 
 ## Open questions
 
-- Which WebSocket endpoint receives long-term candle/symbol support as Deriv migrates from legacy to the Options API? — **owner, with Deriv support**. Blocks enabling the flag, not building the adapter.
-- Do all symbols in the owner's watchlist have Deriv equivalents with adequate history depth? — **owner**, verified against `active_symbols`.
+- Do the remaining watchlist symbols have Deriv equivalents with adequate history depth? — **owner**, verified against `active_symbols`. `frxEURUSD` and `R_100` were confirmed live on 2026-11-29.
 - Does clause 2.1's "derived content" reach computed signals and journal entries? — **owner**; low practical risk for private use, not answered by the terms.
-- Should the frontend learn to render `deriv` and `deriv_synthetic` labels? — **owner**; a small follow-up spec, deliberately excluded here.
+- Long-term commercial support of the new public endpoint — **owner, with Deriv support**. Not needed for personal use; the endpoint is live-verified and is now the default.

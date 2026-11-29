@@ -1,8 +1,9 @@
 """Explicit symbol map for Deriv market data.
 
-Deriv identifiers must be confirmed against the public ``active_symbols`` call
-before enabling the provider. Symbols not listed here fail closed: no request
-is sent and no Deriv name is guessed.
+Both seeded identifiers were confirmed against the public ``active_symbols``
+call on 2026-11-29: ``frxEURUSD`` is EUR/USD in the forex market and ``R_100``
+is the Volatility 100 Index in the synthetic_index market. Symbols not listed
+here fail closed: no request is sent and no Deriv name is guessed.
 """
 
 from typing import Literal

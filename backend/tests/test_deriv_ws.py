@@ -52,12 +52,12 @@ class FakeSocket:
         return [message for message in self.sent if key in message]
 
 
-def accepting_responder(subscription_ids: dict[str, int]) -> Responder:
+def accepting_responder(subscription_ids: dict[str, str]) -> Responder:
     """Acknowledge ticks subscriptions and forget requests like Deriv does."""
 
     def respond(request: dict[str, Any]) -> dict[str, Any] | None:
         if "ticks" in request:
-            subscription_id = 100 + len(subscription_ids)
+            subscription_id = f"sub-{len(subscription_ids) + 1}"
             subscription_ids[str(request["ticks"])] = subscription_id
             return {
                 "msg_type": "tick",
@@ -94,7 +94,7 @@ async def wait_until(predicate: Callable[[], bool], timeout: float = 1.0) -> Non
 @pytest.mark.asyncio
 async def test_several_subscriptions_share_one_socket_with_unique_req_ids() -> None:
     sockets: list[FakeSocket] = []
-    subscription_ids: dict[str, int] = {}
+    subscription_ids: dict[str, str] = {}
 
     async def factory() -> FakeSocket:
         socket = FakeSocket(accepting_responder(subscription_ids))
@@ -122,7 +122,7 @@ async def test_several_subscriptions_share_one_socket_with_unique_req_ids() -> N
 @pytest.mark.asyncio
 async def test_tick_becomes_price_message_with_translated_symbol_and_source() -> None:
     sockets: list[FakeSocket] = []
-    subscription_ids: dict[str, int] = {}
+    subscription_ids: dict[str, str] = {}
 
     async def factory() -> FakeSocket:
         socket = FakeSocket(accepting_responder(subscription_ids))
@@ -143,8 +143,8 @@ async def test_tick_becomes_price_message_with_translated_symbol_and_source() ->
                 "tick": {"epoch": 1700000000, "quote": 1.2345, "symbol": "frxEURUSD"},
             }
         )
-        await wait_until(lambda: len(received) == 1)
-        assert received[0] == {
+        await wait_until(lambda: len(received) == 2)
+        assert received[-1] == {
             "type": "price",
             "symbol": "EUR/USD",
             "price": 1.2345,
@@ -159,8 +159,8 @@ async def test_tick_becomes_price_message_with_translated_symbol_and_source() ->
                 "tick": {"epoch": 1700000001, "quote": 123.75, "symbol": "R_100"},
             }
         )
-        await wait_until(lambda: len(received) == 2)
-        assert received[1] == {
+        await wait_until(lambda: len(received) == 4)
+        assert received[-1] == {
             "type": "price",
             "symbol": "VOL100",
             "price": 123.75,
@@ -176,7 +176,7 @@ async def test_midstream_error_is_logged_and_skipped_without_closing(
     caplog: pytest.LogCaptureFixture,
 ) -> None:
     sockets: list[FakeSocket] = []
-    subscription_ids: dict[str, int] = {}
+    subscription_ids: dict[str, str] = {}
 
     async def factory() -> FakeSocket:
         socket = FakeSocket(accepting_responder(subscription_ids))
@@ -204,8 +204,8 @@ async def test_midstream_error_is_logged_and_skipped_without_closing(
                 "tick": {"epoch": 1700000002, "quote": 1.5, "symbol": "frxEURUSD"},
             }
         )
-        await wait_until(lambda: len(received) == 1)
-        assert received[0]["price"] == 1.5
+        await wait_until(lambda: len(received) == 2)
+        assert received[-1]["price"] == 1.5
         assert not sockets[0].closed
         assert "too many requests" in caplog.text
     finally:
@@ -240,7 +240,7 @@ async def test_rejected_subscription_surfaces_as_failed_connect() -> None:
 @pytest.mark.asyncio
 async def test_forget_only_on_last_unsubscribe_and_reconnect_after_close() -> None:
     sockets: list[FakeSocket] = []
-    subscription_ids: dict[str, int] = {}
+    subscription_ids: dict[str, str] = {}
 
     async def factory() -> FakeSocket:
         socket = FakeSocket(accepting_responder(subscription_ids))
@@ -277,7 +277,7 @@ async def test_forget_only_on_last_unsubscribe_and_reconnect_after_close() -> No
 @pytest.mark.asyncio
 async def test_manager_unsubscribes_one_subscriber_at_a_time() -> None:
     sockets: list[FakeSocket] = []
-    subscription_ids: dict[str, int] = {}
+    subscription_ids: dict[str, str] = {}
 
     async def factory() -> FakeSocket:
         socket = FakeSocket(accepting_responder(subscription_ids))
@@ -324,7 +324,7 @@ async def test_connection_failure_returns_no_client() -> None:
 @pytest.mark.asyncio
 async def test_concurrent_subscriptions_to_one_symbol_keep_one_upstream_subscription() -> None:
     sockets: list[FakeSocket] = []
-    subscription_ids: dict[str, int] = {}
+    subscription_ids: dict[str, str] = {}
 
     async def factory() -> FakeSocket:
         socket = FakeSocket(accepting_responder(subscription_ids))
@@ -355,7 +355,10 @@ async def test_concurrent_subscriptions_to_one_symbol_keep_one_upstream_subscrip
                 "tick": {"epoch": 1700000003, "quote": 1.75, "symbol": "frxEURUSD"},
             }
         )
-        await wait_until(lambda: len(first) == 1 and len(second) == 1)
+        # The first subscriber also receives the subscription-ack tick.
+        await wait_until(lambda: len(first) == 2 and len(second) == 1)
+        assert first[-1]["price"] == 1.75
+        assert second[-1]["price"] == 1.75
     finally:
         await client.close()
 
@@ -365,7 +368,7 @@ async def test_non_finite_tick_is_logged_and_skipped(
     caplog: pytest.LogCaptureFixture,
 ) -> None:
     sockets: list[FakeSocket] = []
-    subscription_ids: dict[str, int] = {}
+    subscription_ids: dict[str, str] = {}
 
     async def factory() -> FakeSocket:
         socket = FakeSocket(accepting_responder(subscription_ids))
@@ -392,8 +395,8 @@ async def test_non_finite_tick_is_logged_and_skipped(
                 "tick": {"epoch": 1700000005, "quote": 1.8, "symbol": "frxEURUSD"},
             }
         )
-        await wait_until(lambda: len(received) == 1)
-        assert received[0]["price"] == 1.8
+        await wait_until(lambda: len(received) == 2)
+        assert received[-1]["price"] == 1.8
         assert "malformed Deriv tick" in caplog.text
     finally:
         await client.close()
@@ -402,7 +405,7 @@ async def test_non_finite_tick_is_logged_and_skipped(
 @pytest.mark.asyncio
 async def test_unexpected_close_reopens_a_fresh_socket_on_next_subscribe() -> None:
     sockets: list[FakeSocket] = []
-    subscription_ids: dict[str, int] = {}
+    subscription_ids: dict[str, str] = {}
 
     async def factory() -> FakeSocket:
         socket = FakeSocket(accepting_responder(subscription_ids))
@@ -416,5 +419,51 @@ async def test_unexpected_close_reopens_a_fresh_socket_on_next_subscribe() -> No
         await wait_until(lambda: client.socket is None)
         assert await client.subscribe("EUR/USD", noop_callback)
         assert len(sockets) == 2
+    finally:
+        await client.close()
+
+
+@pytest.mark.asyncio
+async def test_subscription_ack_tick_is_delivered_to_subscriber() -> None:
+    sockets: list[FakeSocket] = []
+    subscription_ids: dict[str, str] = {}
+
+    async def factory() -> FakeSocket:
+        socket = FakeSocket(accepting_responder(subscription_ids))
+        sockets.append(socket)
+        return socket
+
+    received: list[dict[str, Any]] = []
+
+    async def callback(message: dict[str, Any]) -> None:
+        received.append(message)
+
+    client = DerivWebSocketClient(socket_factory=factory)
+    try:
+        assert await client.subscribe("EUR/USD", callback)
+        assert len(received) == 1
+        assert received[0]["symbol"] == "EUR/USD"
+        assert received[0]["price"] == 1.25
+    finally:
+        await client.close()
+
+
+@pytest.mark.asyncio
+async def test_requests_do_not_carry_app_id_in_the_body() -> None:
+    sockets: list[FakeSocket] = []
+    subscription_ids: dict[str, str] = {}
+
+    async def factory() -> FakeSocket:
+        socket = FakeSocket(accepting_responder(subscription_ids))
+        sockets.append(socket)
+        return socket
+
+    client = DerivWebSocketClient(socket_factory=factory, app_id="1234")
+    try:
+        assert await client.subscribe("EUR/USD", noop_callback)
+        assert sockets[0].sent
+        assert all("app_id" not in request for request in sockets[0].sent)
+        await client.unsubscribe("EUR/USD")
+        assert all("app_id" not in request for request in sockets[0].sent)
     finally:
         await client.close()

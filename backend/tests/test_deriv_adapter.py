@@ -95,7 +95,7 @@ def test_m15_history_request_uses_mapped_symbol_and_granularity() -> None:
     assert request["count"] == 50
     assert request["end"] == "latest"
     assert request.get("subscribe", 0) == 0
-    assert request["app_id"] == APP_ID
+    assert "app_id" not in request
     assert isinstance(request["req_id"], int)
 
 

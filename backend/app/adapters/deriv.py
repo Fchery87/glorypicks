@@ -20,7 +20,7 @@ from app.models import AssetClass, Candle, Interval
 
 logger = logging.getLogger(__name__)
 
-DEFAULT_WS_URL = "wss://ws.derivws.com/websockets/v3"
+DEFAULT_WS_URL = "wss://api.derivws.com/trading/v1/options/ws/public"
 
 # Deriv's allowed candle granularities in seconds. W1 and MO1 are deliberately
 # absent: substituting the daily granularity would misrepresent the interval.
@@ -110,7 +110,6 @@ class DerivAdapter(ProviderAdapter):
             "granularity": granularity,
             "count": limit,
             "end": "latest",
-            "app_id": self.app_id,
         }
         try:
             reply = await self._request(request)
