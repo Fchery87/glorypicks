@@ -2,7 +2,7 @@
 
 > **Repository note (2026-11-27):** Task 13 was executed as a cleanup in which the stale root status/summary documents and the original planning scaffold were **deleted** (still recoverable from git history) rather than moved to `docs/archive/`. `SECURITY.md` and `QUICKSTART.md` were also removed because their claims were stale; `README.md` and `AGENTS.md` now carry the current setup and security status. The rest of this plan remains the implementation source of truth for Phase A.
 
-> **Status (2026-11-28):** Tasks 1-4 are complete on `main`: PR #1 merged, uv and pnpm toolchains are in place, and the backend static gate is green. Tasks 5-9 are complete on `feat/phase-a-demo-mode`: deterministic demo data sits behind `DEMO_MODE`, one market-data service reports provenance, missing data returns 503 `provider_unavailable`, the client-side Premium toggle is gone, rate limits plus a WebSocket origin check and safe Content-Length parsing are in place, and the dashboard flags demo data in the status bar. Task 10 is next and later tasks remain unchecked.
+> **Status (2026-11-28):** Tasks 1-4 are complete on `main`: PR #1 merged, uv and pnpm toolchains are in place, and the backend static gate is green. Tasks 5-10 are complete on `feat/phase-a-demo-mode`: deterministic demo data behind `DEMO_MODE`, one market-data service with provenance and 503 on failure, no client-side Premium toggle, rate limits plus WebSocket origin and Content-Length controls, a dashboard badge that flags demo data, and one local verify script matching CI plus audits (all 11 checks green after dependency upgrades). Task 11 is next and later tasks remain unchecked.
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
@@ -1848,7 +1848,7 @@ Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
 **Files:**
 - Modify: `scripts/verify_glorypicks.ps1`
 
-- [ ] **Step 1: Replace the `$checks` array (lines 4–29)**
+- [x] **Step 1: Replace the `$checks` array (lines 4–29)**
 
 ```powershell
 $frontend = Join-Path $repoRoot "frontend"
@@ -1868,12 +1868,14 @@ $checks = @(
 )
 ```
 
-- [ ] **Step 2: Run it**
+- [x] **Step 2: Run it**
 
 Run: `pwsh scripts/verify_glorypicks.ps1`
 Expected: every row `PASS`, ending with `All GloryPicks verification checks passed.`
 
-- [ ] **Step 3: Commit**
+> **Outcome (2026-11-28):** the first run had 9 PASS and 2 FAIL — both audits were red: `next@16.3.8` had 2 critical RCEs and 1 high DoS (fixed in 16.4.1), and 19 backend advisories were present in `certifi`, `dnspython`, `filelock` and `opentelemetry-api`. After `vet-dependency`, `next` moved to `^16.4.6` and the four backend packages plus their OpenTelemetry siblings were upgraded in the lockfiles. The second run: 11 PASS, ending with the success line. Vetting verdicts: `next` (Vercel, MIT, trusted npm publisher), `certifi` (certifi org, MPL-2.0), `dnspython` (rthalley, ISC), `filelock` (tox org, MIT), `opentelemetry-api` (OpenTelemetry/CNCF, Apache-2.0) — all names and source links matched their official docs, all had recent releases. The script itself now runs the same lint/format/typecheck/test/build checks as CI plus the two audits.
+
+- [x] **Step 3: Commit**
 
 ```bash
 git add scripts/verify_glorypicks.ps1
