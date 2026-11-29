@@ -11,8 +11,10 @@ class SymbolMetadata(BaseModel):
     symbol: str
     name: str
     asset_class: AssetClass
-    sector: str
-    exchange: str
+    sector: str = ""
+    exchange: str = ""
+    # Snapshot-only entries default to listing-only; capability is computed at request time.
+    has_live_data: bool = False
 
 
 class RecentSymbolRequest(BaseModel):

@@ -15,6 +15,7 @@ def test_search_and_metadata() -> None:
         "asset_class": "stock",
         "sector": "Technology",
         "exchange": "NASDAQ",
+        "has_live_data": True,
     }
 
 

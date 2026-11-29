@@ -1,7 +1,24 @@
 import { describe, expect, it } from 'vitest';
+import type { AssetClass } from '@/types';
 import { buildRecentSymbolUrl, buildSymbolSearchUrl, mapSymbolSearchResponse } from '../symbolApi';
 
+const ALL_CLASSES: AssetClass[] = [
+  'stock',
+  'crypto',
+  'forex',
+  'index',
+  'commodity',
+  'bond',
+  'fixed_income',
+  'etf',
+  'derivative',
+];
+
 describe('symbol API helpers', () => {
+  it('knows all nine asset classes', () => {
+    expect(ALL_CLASSES).toHaveLength(9);
+  });
+
   it('builds encoded search URLs with optional asset class', () => {
     expect(buildSymbolSearchUrl('  apple inc ', 'stock', 'http://api.test/')).toBe(
       'http://api.test/symbols/search?q=apple+inc&asset_class=stock'
@@ -27,9 +44,32 @@ describe('symbol API helpers', () => {
         recent: [{ symbol: 'BTC-USD', assetClass: 'crypto', currency: 'USD' }],
       })
     ).toEqual({
-      results: [{ symbol: 'AAPL', name: 'Apple', asset_class: 'stock', exchange: 'NASDAQ' }],
-      recent: [{ symbol: 'BTC-USD', name: 'BTC-USD', asset_class: 'crypto', currency: 'USD' }],
+      results: [
+        {
+          symbol: 'AAPL',
+          name: 'Apple',
+          asset_class: 'stock',
+          exchange: 'NASDAQ',
+          has_live_data: true,
+        },
+      ],
+      recent: [
+        {
+          symbol: 'BTC-USD',
+          name: 'BTC-USD',
+          asset_class: 'crypto',
+          currency: 'USD',
+          has_live_data: true,
+        },
+      ],
       trending: [],
     });
+  });
+
+  it('preserves an explicit listing-only flag', () => {
+    const result = mapSymbolSearchResponse({
+      results: [{ symbol: 'US10Y', name: 'US 10Y', asset_class: 'bond', has_live_data: false }],
+    });
+    expect(result.results[0]?.has_live_data).toBe(false);
   });
 });

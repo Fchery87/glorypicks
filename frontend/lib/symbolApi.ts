@@ -44,6 +44,8 @@ function mapSymbol(value: unknown): SymbolResult | null {
     exchange: typeof item.exchange === 'string' ? item.exchange : undefined,
     currency: typeof item.currency === 'string' ? item.currency : undefined,
     sector: typeof item.sector === 'string' ? item.sector : undefined,
+    // Older servers omit the field; absence means a live provider was assumed.
+    has_live_data: item.has_live_data !== false,
   };
 }
 

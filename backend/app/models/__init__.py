@@ -14,6 +14,11 @@ class AssetClass(StrEnum):
     CRYPTO = "crypto"
     FOREX = "forex"
     INDEX = "index"
+    COMMODITY = "commodity"
+    BOND = "bond"
+    FIXED_INCOME = "fixed_income"
+    ETF = "etf"
+    DERIVATIVE = "derivative"
 
 
 class Interval(StrEnum):

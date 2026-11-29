@@ -12,6 +12,10 @@ class SymbolService:
 
     def __init__(self) -> None:
         self._catalog = _default_catalog()
+        # Curated entries are the existing provider-backed symbols; capability
+        # is refined from provenance and settings at request time.
+        for entry in self._catalog.values():
+            entry.has_live_data = True
 
     def _recent_symbols(self, session_id: str) -> list[str]:
         rows = get_database().query(
