@@ -49,13 +49,6 @@ yarn-error.log*
 pnpm-debug.log*
 lerna-debug.log*
 
-# Package manager lockfiles (keep one)
-# Uncomment the one you're NOT using:
-# package-lock.json
-# yarn.lock
-# pnpm-lock.yaml
-bun.lockb
-
 # Next.js
 next-env.d.ts
 .turbo
@@ -120,7 +113,6 @@ dump.rdb
 *.rdb
 
 # Docker
-.dockerignore
 docker-compose.override.yml
 
 # Misc
