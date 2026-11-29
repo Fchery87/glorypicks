@@ -9,9 +9,12 @@ from fastapi.testclient import TestClient
 from app.config import settings
 from app.main import app
 from app.models import Candle, CandleFetch, Interval
+from app.routers import data as data_router
 from app.services import market_data
 from app.services.market_data import ProviderUnavailableError, fetch_candles
 from app.utils import CacheManager
+
+APP_ID = "test_app_id"
 
 
 class FailingAdapter:
@@ -88,3 +91,198 @@ def test_cached_candles_keep_their_source() -> None:
     cached = asyncio.run(cache.get_candles("AAPL", Interval.H1))
     assert cached is not None
     assert cached.source == "finnhub"
+
+
+# --- Ticket 06: Deriv synthetic candles are reachable only in DEMO_MODE -----
+
+
+def _scripted_candles(
+    count: int = 20, *, offset: float = 0.0, volume: float = 1000.0
+) -> list[Candle]:
+    """Build distinguishable candles for offline adapter doubles."""
+    return [
+        Candle(
+            t=i * 900,
+            o=100 + offset + (i % 10) * 0.1,
+            h=101 + offset + (i % 10) * 0.1,
+            l=99 + offset + (i % 10) * 0.1,
+            c=100.5 + offset + (i % 10) * 0.1,
+            v=volume,
+        )
+        for i in range(count)
+    ]
+
+
+class RecordingAdapter:
+    """Offline provider double that records each call and returns scripted candles."""
+
+    def __init__(self, name: str, candles: list[Candle], calls: list[str]) -> None:
+        self.name = name
+        self.candles = candles
+        self.calls = calls
+        self.constructions = 0
+
+    async def get_historical_data(
+        self, symbol: str, interval: Interval, limit: int = 200
+    ) -> list[Candle]:
+        self.calls.append(self.name)
+        return list(self.candles[-limit:])
+
+    async def close(self) -> None:
+        return None
+
+
+class AdapterDoubles:
+    """Adapter constructors replaced by offline doubles for demo and Deriv paths."""
+
+    def __init__(self) -> None:
+        self.calls: list[str] = []
+        self.demo = RecordingAdapter("demo", _scripted_candles(offset=1.0), self.calls)
+        self.deriv = RecordingAdapter(
+            "deriv_synthetic", _scripted_candles(offset=9.0, volume=0.0), self.calls
+        )
+        self.finnhub = RecordingAdapter("finnhub", [], self.calls)
+        self.deriv_kwargs: dict[str, Any] = {}
+
+    def patch(self, monkeypatch: pytest.MonkeyPatch) -> "AdapterDoubles":
+        """Replace every adapter constructor the chain may reach."""
+
+        def demo_factory() -> RecordingAdapter:
+            self.demo.constructions += 1
+            return self.demo
+
+        def deriv_factory(app_id: str, **kwargs: Any) -> RecordingAdapter:
+            self.deriv.constructions += 1
+            self.deriv_kwargs = {"app_id": app_id, **kwargs}
+            return self.deriv
+
+        def finnhub_factory(key: str) -> RecordingAdapter:
+            return self.finnhub
+
+        monkeypatch.setattr(market_data, "DemoAdapter", demo_factory)
+        monkeypatch.setattr(market_data, "DerivAdapter", deriv_factory)
+        monkeypatch.setattr(market_data, "FinnhubAdapter", finnhub_factory)
+        return self
+
+
+def _configure_deriv(
+    monkeypatch: pytest.MonkeyPatch,
+    *,
+    demo: bool,
+    deriv_enabled: bool,
+    app_id: str = APP_ID,
+    finnhub_key: str = "",
+) -> None:
+    """Set every flag the gate depends on (conftest forces demo mode on)."""
+    monkeypatch.setattr(settings, "DEMO_MODE", demo)
+    monkeypatch.setattr(settings, "DERIV_ENABLED", deriv_enabled)
+    monkeypatch.setattr(settings, "DERIV_APP_ID", app_id)
+    monkeypatch.setattr(settings, "FINNHUB_API_KEY", finnhub_key)
+    monkeypatch.setattr(settings, "ALPHAVANTAGE_API_KEY", "")
+
+
+def test_data_endpoint_uses_deriv_for_mapped_synthetic_in_demo_mode(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    _configure_deriv(monkeypatch, demo=True, deriv_enabled=True)
+    doubles = AdapterDoubles().patch(monkeypatch)
+
+    with TestClient(app) as client:
+        response = client.get("/data?symbol=VOL100&interval=15m&limit=20")
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["source"] == "deriv_synthetic"
+    assert body["candles"] == [candle.model_dump() for candle in doubles.deriv.candles]
+    assert body["candles"][0]["v"] == 0.0
+    assert doubles.calls == ["deriv_synthetic"]
+    assert doubles.demo.constructions == 0
+    assert doubles.deriv_kwargs["app_id"] == APP_ID
+
+
+@pytest.mark.parametrize("symbol", ["EUR/USD", "AAPL"])
+@pytest.mark.parametrize("deriv_enabled", [True, False])
+def test_data_endpoint_keeps_demo_for_non_synthetic_symbols_in_demo_mode(
+    monkeypatch: pytest.MonkeyPatch, symbol: str, deriv_enabled: bool
+) -> None:
+    _configure_deriv(monkeypatch, demo=True, deriv_enabled=deriv_enabled)
+    doubles = AdapterDoubles().patch(monkeypatch)
+
+    with TestClient(app) as client:
+        response = client.get(f"/data?symbol={symbol}&interval=15m&limit=20")
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["source"] == "demo"
+    assert body["candles"] == [candle.model_dump() for candle in doubles.demo.candles]
+    assert doubles.calls == ["demo"]
+    assert doubles.deriv.constructions == 0
+
+
+def test_data_endpoint_keeps_demo_for_synthetic_when_deriv_disabled(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    _configure_deriv(monkeypatch, demo=True, deriv_enabled=False)
+    doubles = AdapterDoubles().patch(monkeypatch)
+
+    with TestClient(app) as client:
+        response = client.get("/data?symbol=VOL100&interval=15m&limit=20")
+
+    assert response.status_code == 200
+    assert response.json()["source"] == "demo"
+    assert doubles.calls == ["demo"]
+    assert doubles.deriv.constructions == 0
+
+
+def test_provider_chain_has_no_deriv_for_synthetic_outside_demo_mode(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    _configure_deriv(monkeypatch, demo=False, deriv_enabled=True, finnhub_key="finn")
+    doubles = AdapterDoubles().patch(monkeypatch)
+
+    chain = market_data.provider_chain("VOL100")
+
+    assert [source for _, source in chain] == ["finnhub"]
+    assert doubles.deriv.constructions == 0
+
+
+def test_data_endpoint_has_no_deriv_synthetic_path_outside_demo_mode(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    _configure_deriv(monkeypatch, demo=False, deriv_enabled=True, finnhub_key="finn")
+    doubles = AdapterDoubles().patch(monkeypatch)
+
+    with TestClient(app) as client:
+        response = client.get("/data?symbol=VOL100&interval=15m&limit=20")
+
+    assert response.status_code == 503
+    assert response.json()["code"] == "provider_unavailable"
+    assert doubles.calls == ["finnhub"]
+    assert doubles.deriv.constructions == 0
+
+
+def test_data_endpoint_rejects_cached_deriv_synthetic_outside_demo_mode(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    _configure_deriv(monkeypatch, demo=False, deriv_enabled=True, finnhub_key="finn")
+    doubles = AdapterDoubles().patch(monkeypatch)
+    doubles.finnhub.candles = _scripted_candles(offset=2.0)
+    cache = CacheManager(ttl_seconds=60)
+    asyncio.run(
+        cache.set_candles(
+            "VOL100",
+            Interval.M15,
+            CandleFetch(
+                candles=_scripted_candles(offset=9.0, volume=0.0), source="deriv_synthetic"
+            ),
+        )
+    )
+
+    with TestClient(app) as client:
+        monkeypatch.setattr(data_router, "_cache", cache)
+        response = client.get("/data?symbol=VOL100&interval=15m&limit=20")
+
+    assert response.status_code == 200
+    assert response.json()["source"] == "finnhub"
+    assert doubles.calls == ["finnhub"]
+    assert doubles.deriv.constructions == 0
