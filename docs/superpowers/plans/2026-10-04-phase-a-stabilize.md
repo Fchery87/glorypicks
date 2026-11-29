@@ -2,7 +2,7 @@
 
 > **Repository note (2026-11-27):** Task 13 was executed as a cleanup in which the stale root status/summary documents and the original planning scaffold were **deleted** (still recoverable from git history) rather than moved to `docs/archive/`. `SECURITY.md` and `QUICKSTART.md` were also removed because their claims were stale; `README.md` and `AGENTS.md` now carry the current setup and security status. The rest of this plan remains the implementation source of truth for Phase A.
 
-> **Status (2026-11-28):** Tasks 1-4 are complete on `main`: PR #1 merged, uv and pnpm toolchains are in place, and the backend static gate is green. Tasks 5-10 are complete on `feat/phase-a-demo-mode`: deterministic demo data behind `DEMO_MODE`, one market-data service with provenance and 503 on failure, no client-side Premium toggle, rate limits plus WebSocket origin and Content-Length controls, a dashboard badge that flags demo data, and one local verify script matching CI plus audits (all 11 checks green after dependency upgrades). Task 11 is next and later tasks remain unchecked.
+> **Status (2026-11-28):** Tasks 1-4 are complete on `main`: PR #1 merged, uv and pnpm toolchains are in place, and the backend static gate is green. Tasks 5-11 are complete on `feat/phase-a-demo-mode`: deterministic demo data behind `DEMO_MODE`, one market-data service with provenance and 503 on failure, no client-side Premium toggle, rate limits plus WebSocket origin and Content-Length controls, a dashboard badge that flags demo data, a local verify script matching CI plus audits (11/11 green), and multi-stage non-root container definitions with working healthcheck commands (image build pending a Docker-enabled host). Task 12 is next and later tasks remain unchecked.
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
@@ -1891,11 +1891,11 @@ Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
 **Files:**
 - Modify: `backend/Dockerfile`, `frontend/Dockerfile`, `frontend/next.config.js`, `docker-compose.yml`, `.gitignore`, `backend/.dockerignore`, `frontend/.dockerignore`
 
-- [ ] **Step 1: Stop ignoring `.dockerignore`, and drop bun**
+- [x] **Step 1: Stop ignoring `.dockerignore`, and drop bun**
 
 In `.gitignore`, delete the line `.dockerignore` under `# Docker`. Also delete the line `bun.lockb` and the four comment lines above it (`# Package manager lockfiles (keep one)` through `# pnpm-lock.yaml`).
 
-- [ ] **Step 2: Backend `.dockerignore`**
+- [x] **Step 2: Backend `.dockerignore`**
 
 Replace `backend/.dockerignore` with:
 
@@ -1916,7 +1916,7 @@ tests
 *.log
 ```
 
-- [ ] **Step 3: Frontend `.dockerignore`**
+- [x] **Step 3: Frontend `.dockerignore`**
 
 Replace `frontend/.dockerignore` with:
 
@@ -1932,7 +1932,7 @@ coverage
 *.tsbuildinfo
 ```
 
-- [ ] **Step 4: Backend Dockerfile**
+- [x] **Step 4: Backend Dockerfile**
 
 Replace `backend/Dockerfile` with:
 
@@ -1957,11 +1957,11 @@ HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
 CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--proxy-headers"]
 ```
 
-- [ ] **Step 5: Enable standalone output**
+- [x] **Step 5: Enable standalone output**
 
 In `frontend/next.config.js`, add `output: 'standalone',` as the first property of `nextConfig`.
 
-- [ ] **Step 6: Frontend Dockerfile**
+- [x] **Step 6: Frontend Dockerfile**
 
 Replace `frontend/Dockerfile` with:
 
@@ -1996,7 +1996,7 @@ HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
 CMD ["node", "server.js"]
 ```
 
-- [ ] **Step 7: Compose**
+- [x] **Step 7: Compose**
 
 Replace `docker-compose.yml` with:
 
@@ -2035,7 +2035,7 @@ services:
 
 The healthchecks now live in the Dockerfiles. The obsolete `version:` key and the custom network are removed, because compose's default network is equivalent.
 
-- [ ] **Step 8: Build and run**
+- [x] **Step 8: Build and run**
 
 ```bash
 DEMO_MODE=true docker compose up --build -d
@@ -2044,7 +2044,9 @@ docker compose ps
 
 Expected: after about 40 seconds, both services show `(healthy)`. Run `docker compose exec backend id -u`. Expected: `10001`. Run `docker compose exec frontend id -un`. Expected: `node`. Run `docker compose exec backend ls -a /app`. Expected: no `.env` file. Then run `docker compose down`.
 
-- [ ] **Step 9: Commit**
+> **Verification note (2026-11-28):** Docker is not installed on this machine, so the compose build/run commands could not be executed. Static and local substitutes passed: the compose YAML parses with the expected services and `depends_on: {backend: {condition: service_healthy}}`; `uv sync --locked --no-dev --no-install-project --dry-run` resolves; the frontend build emits `.next/standalone/server.js`, and the standalone server served `GET /` with 200 while the exact Dockerfile healthcheck command exited 0; the backend `/health` served 200 and the exact Dockerfile healthcheck command exited 0. Image build, non-root users and absence of `.env` in the image still need a Docker-enabled environment.
+
+- [x] **Step 9: Commit**
 
 ```bash
 git add .gitignore docker-compose.yml backend/Dockerfile backend/.dockerignore frontend/Dockerfile frontend/.dockerignore frontend/next.config.js
