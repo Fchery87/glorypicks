@@ -33,6 +33,8 @@ class Settings(BaseSettings):
     # Cache Settings
     CACHE_ENABLED: bool = True
     CACHE_TTL_SECONDS: int = 300
+    # Provider symbol lists are only re-fetched after this many seconds.
+    SYMBOL_CATALOG_TTL_SECONDS: int = 3600
 
     # Rate limits (slowapi syntax)
     RATE_LIMIT_DEFAULT: str = "120/minute"
