@@ -18,7 +18,11 @@ from app.models import (
     Interval,
     SignalResponse,
 )
-from app.services.market_data import ProviderUnavailableError, fetch_candles
+from app.services.market_data import (
+    ProviderUnavailableError,
+    fetch_candles,
+    source_allowed_now,
+)
 from app.utils import CacheManager
 from app.utils.time import utc_now, utc_timestamp
 
@@ -69,7 +73,9 @@ async def compute_signal(symbol: str, style: str = "swing") -> SignalResponse:
     cache = _active_cache()
     if cache is not None:
         cached_signal = await cache.get_signal(symbol)
-        if cached_signal is not None:
+        if cached_signal is not None and all(
+            source_allowed_now(source) for source in cached_signal.data_sources.values()
+        ):
             return cached_signal
 
     fetches: dict[Interval, CandleFetch] = {}
