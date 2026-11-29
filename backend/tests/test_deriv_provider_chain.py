@@ -1,7 +1,6 @@
 """Ticket 03: Deriv appended to the provider chain with source-aware cache invalidation."""
 
 import asyncio
-from collections.abc import Callable
 from typing import Any
 
 import pytest
@@ -38,9 +37,7 @@ def _candles(count: int = 200, *, offset: float = 0.0) -> list[Candle]:
 class StaticAdapter:
     """Provider double with scripted candles and call recording."""
 
-    def __init__(
-        self, candles: list[Candle] | None = None, *, calls: list[str], name: str
-    ) -> None:
+    def __init__(self, candles: list[Candle] | None = None, *, calls: list[str], name: str) -> None:
         self.candles = candles or []
         self.calls = calls
         self.name = name
@@ -122,9 +119,7 @@ def test_deriv_disabled_keeps_binance_only_chain(monkeypatch: pytest.MonkeyPatch
 
 
 def test_deriv_disabled_keeps_keyed_chain(monkeypatch: pytest.MonkeyPatch) -> None:
-    _configure(
-        monkeypatch, demo=False, deriv_enabled=False, finnhub_key="finn", alpha_key="alpha"
-    )
+    _configure(monkeypatch, demo=False, deriv_enabled=False, finnhub_key="finn", alpha_key="alpha")
     assert _shape(market_data.provider_chain("AAPL")) == [
         ("FinnhubAdapter", "finnhub"),
         ("AlphaVantageAdapter", "alphavantage"),
@@ -133,15 +128,11 @@ def test_deriv_disabled_keeps_keyed_chain(monkeypatch: pytest.MonkeyPatch) -> No
 
 def test_deriv_disabled_keeps_single_key_chain(monkeypatch: pytest.MonkeyPatch) -> None:
     _configure(monkeypatch, demo=False, deriv_enabled=False, alpha_key="alpha")
-    assert _shape(market_data.provider_chain("AAPL")) == [
-        ("AlphaVantageAdapter", "alphavantage")
-    ]
+    assert _shape(market_data.provider_chain("AAPL")) == [("AlphaVantageAdapter", "alphavantage")]
 
 
 def test_deriv_disabled_keeps_chain_for_mapped_symbol(monkeypatch: pytest.MonkeyPatch) -> None:
-    _configure(
-        monkeypatch, demo=False, deriv_enabled=False, finnhub_key="finn", alpha_key="alpha"
-    )
+    _configure(monkeypatch, demo=False, deriv_enabled=False, finnhub_key="finn", alpha_key="alpha")
     monkeypatch.setitem(deriv_symbols.SYMBOL_MAP, "AAPL", ("frxAAPL", "real"))
     assert _shape(market_data.provider_chain("AAPL")) == [
         ("FinnhubAdapter", "finnhub"),
@@ -160,9 +151,7 @@ def test_deriv_enabled_appends_after_binance(monkeypatch: pytest.MonkeyPatch) ->
 
 
 def test_deriv_enabled_appends_after_keyed_providers(monkeypatch: pytest.MonkeyPatch) -> None:
-    _configure(
-        monkeypatch, demo=False, deriv_enabled=True, finnhub_key="finn", alpha_key="alpha"
-    )
+    _configure(monkeypatch, demo=False, deriv_enabled=True, finnhub_key="finn", alpha_key="alpha")
     monkeypatch.setitem(deriv_symbols.SYMBOL_MAP, "AAPL", ("frxAAPL", "real"))
     assert _shape(market_data.provider_chain("AAPL")) == [
         ("FinnhubAdapter", "finnhub"),
@@ -177,9 +166,7 @@ def test_empty_app_id_adds_no_deriv_adapter(monkeypatch: pytest.MonkeyPatch) -> 
 
 
 def test_unmapped_symbol_adds_no_deriv_adapter(monkeypatch: pytest.MonkeyPatch) -> None:
-    _configure(
-        monkeypatch, demo=False, deriv_enabled=True, finnhub_key="finn", alpha_key="alpha"
-    )
+    _configure(monkeypatch, demo=False, deriv_enabled=True, finnhub_key="finn", alpha_key="alpha")
     assert _shape(market_data.provider_chain("AAPL")) == [
         ("FinnhubAdapter", "finnhub"),
         ("AlphaVantageAdapter", "alphavantage"),
@@ -233,7 +220,9 @@ def test_cached_deriv_candles_rejected_when_disabled(
     cache = CacheManager(ttl_seconds=60)
     asyncio.run(
         cache.set_candles(
-            "AAPL", Interval.H1, CandleFetch(candles=_candles(20, offset=1.0), source=source)  # type: ignore[arg-type]
+            "AAPL",
+            Interval.H1,
+            CandleFetch(candles=_candles(20, offset=1.0), source=source),  # type: ignore[arg-type]
         )
     )
 
@@ -251,9 +240,7 @@ def test_cached_deriv_candles_served_while_enabled(monkeypatch: pytest.MonkeyPat
     doubles = ProviderDoubles().patch(monkeypatch)
     cache = CacheManager(ttl_seconds=60)
     asyncio.run(
-        cache.set_candles(
-            "EUR/USD", Interval.H1, CandleFetch(candles=_candles(20), source="deriv")
-        )
+        cache.set_candles("EUR/USD", Interval.H1, CandleFetch(candles=_candles(20), source="deriv"))
     )
 
     result = asyncio.run(fetch_candles("EUR/USD", Interval.H1, 20, cache=cache))
@@ -269,9 +256,7 @@ def test_cached_non_deriv_candles_served_when_deriv_disabled(
     doubles = ProviderDoubles().patch(monkeypatch)
     cache = CacheManager(ttl_seconds=60)
     asyncio.run(
-        cache.set_candles(
-            "AAPL", Interval.H1, CandleFetch(candles=_candles(20), source="finnhub")
-        )
+        cache.set_candles("AAPL", Interval.H1, CandleFetch(candles=_candles(20), source="finnhub"))
     )
 
     result = asyncio.run(fetch_candles("AAPL", Interval.H1, 20, cache=cache))
@@ -311,9 +296,7 @@ def test_data_endpoint_rejects_cached_deriv_when_disabled(
     _configure(monkeypatch, demo=False, deriv_enabled=False)
     cache = CacheManager(ttl_seconds=60)
     asyncio.run(
-        cache.set_candles(
-            "AAPL", Interval.H1, CandleFetch(candles=_candles(20), source="deriv")
-        )
+        cache.set_candles("AAPL", Interval.H1, CandleFetch(candles=_candles(20), source="deriv"))
     )
 
     with TestClient(app) as client:

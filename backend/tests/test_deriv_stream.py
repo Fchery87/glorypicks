@@ -179,9 +179,7 @@ async def test_prefer_deriv_symbol_uses_deriv_stream(monkeypatch: pytest.MonkeyP
     providers = Providers(monkeypatch)
     deriv_client = object()
     providers.deriv.client = deriv_client
-    monkeypatch.setitem(
-        deriv_symbols.SYMBOL_MAP, "EUR/USD", ("frxEURUSD", "prefer_deriv")
-    )
+    monkeypatch.setitem(deriv_symbols.SYMBOL_MAP, "EUR/USD", ("frxEURUSD", "prefer_deriv"))
 
     result = await websocket_router.setup_provider_stream("EUR/USD", FakeWebSocket())
 
@@ -265,9 +263,7 @@ async def test_deriv_failure_returns_none_for_fallback(
     """A failed Deriv client returns None; it must not switch to another feed."""
     providers = Providers(monkeypatch)
     providers.deriv.client = None
-    monkeypatch.setitem(
-        deriv_symbols.SYMBOL_MAP, "EUR/USD", ("frxEURUSD", "prefer_deriv")
-    )
+    monkeypatch.setitem(deriv_symbols.SYMBOL_MAP, "EUR/USD", ("frxEURUSD", "prefer_deriv"))
 
     result = await websocket_router.setup_provider_stream("EUR/USD", FakeWebSocket())
 
@@ -283,9 +279,7 @@ async def test_deriv_tick_is_broadcast_with_glorypicks_symbol_and_source(
 ) -> None:
     """The real client's translated tick passes through the router unchanged."""
     providers = Providers(monkeypatch)
-    monkeypatch.setitem(
-        deriv_symbols.SYMBOL_MAP, "EUR/USD", ("frxEURUSD", "prefer_deriv")
-    )
+    monkeypatch.setitem(deriv_symbols.SYMBOL_MAP, "EUR/USD", ("frxEURUSD", "prefer_deriv"))
     sockets: list[FakeSocket] = []
     subscription_ids: dict[str, int] = {}
 
@@ -357,9 +351,7 @@ def test_ws_endpoint_uses_deriv_without_fallback(monkeypatch: pytest.MonkeyPatch
     """The endpoint skips fallback polling when a Deriv stream is available."""
     providers = Providers(monkeypatch)
     providers.deriv.client = object()
-    monkeypatch.setitem(
-        deriv_symbols.SYMBOL_MAP, "EUR/USD", ("frxEURUSD", "prefer_deriv")
-    )
+    monkeypatch.setitem(deriv_symbols.SYMBOL_MAP, "EUR/USD", ("frxEURUSD", "prefer_deriv"))
     fallback: list[str] = []
 
     async def record_fallback(websocket: Any, symbol: str) -> None:
@@ -385,9 +377,7 @@ def test_ws_endpoint_starts_fallback_when_deriv_fails(monkeypatch: pytest.Monkey
     """A failed Deriv client leaves the existing polling path running."""
     providers = Providers(monkeypatch)
     providers.deriv.client = None
-    monkeypatch.setitem(
-        deriv_symbols.SYMBOL_MAP, "EUR/USD", ("frxEURUSD", "prefer_deriv")
-    )
+    monkeypatch.setitem(deriv_symbols.SYMBOL_MAP, "EUR/USD", ("frxEURUSD", "prefer_deriv"))
     fallback: list[str] = []
 
     async def record_fallback(websocket: Any, symbol: str) -> None:
@@ -415,9 +405,7 @@ async def test_two_connections_forget_only_after_last_disconnect(
 ) -> None:
     """Two subscribers share one socket; forget happens on the last leave."""
     providers = Providers(monkeypatch)
-    monkeypatch.setitem(
-        deriv_symbols.SYMBOL_MAP, "EUR/USD", ("frxEURUSD", "prefer_deriv")
-    )
+    monkeypatch.setitem(deriv_symbols.SYMBOL_MAP, "EUR/USD", ("frxEURUSD", "prefer_deriv"))
     sockets: list[FakeSocket] = []
     subscription_ids: dict[str, int] = {}
 
@@ -465,9 +453,7 @@ async def test_duplicate_disconnect_only_drops_one_subscriber(
 ) -> None:
     """A repeated disconnect must not consume another client's subscription."""
     providers = Providers(monkeypatch)
-    monkeypatch.setitem(
-        deriv_symbols.SYMBOL_MAP, "EUR/USD", ("frxEURUSD", "prefer_deriv")
-    )
+    monkeypatch.setitem(deriv_symbols.SYMBOL_MAP, "EUR/USD", ("frxEURUSD", "prefer_deriv"))
     sockets: list[FakeSocket] = []
     subscription_ids: dict[str, int] = {}
 
@@ -505,9 +491,7 @@ async def test_duplicate_disconnect_only_drops_one_subscriber(
 async def test_deriv_setup_exception_returns_none(monkeypatch: pytest.MonkeyPatch) -> None:
     """An unexpected setup error also leaves the polling fallback available."""
     providers = Providers(monkeypatch)
-    monkeypatch.setitem(
-        deriv_symbols.SYMBOL_MAP, "EUR/USD", ("frxEURUSD", "prefer_deriv")
-    )
+    monkeypatch.setitem(deriv_symbols.SYMBOL_MAP, "EUR/USD", ("frxEURUSD", "prefer_deriv"))
 
     class ExplodingDerivManager:
         async def get_client(self, symbol: str, callback: Any) -> Any:
@@ -549,9 +533,7 @@ async def test_legacy_cleanup_runs_even_if_deriv_cleanup_fails(
 def test_endpoint_waits_for_cleanup_before_close(monkeypatch: pytest.MonkeyPatch) -> None:
     """Closing /ws finishes the forget before the connection context exits."""
     providers = Providers(monkeypatch)
-    monkeypatch.setitem(
-        deriv_symbols.SYMBOL_MAP, "EUR/USD", ("frxEURUSD", "prefer_deriv")
-    )
+    monkeypatch.setitem(deriv_symbols.SYMBOL_MAP, "EUR/USD", ("frxEURUSD", "prefer_deriv"))
     sockets: list[FakeSocket] = []
     subscription_ids: dict[str, int] = {}
 
@@ -574,9 +556,7 @@ def test_endpoint_waits_for_cleanup_before_close(monkeypatch: pytest.MonkeyPatch
     monkeypatch.setattr(websocket_router, "send_heartbeat", noop)
 
     with TestClient(app) as http_client:
-        with http_client.websocket_connect(
-            "/ws?symbol=EUR/USD&session_id=test-session"
-        ) as socket:
+        with http_client.websocket_connect("/ws?symbol=EUR/USD&session_id=test-session") as socket:
             assert socket.receive_json()["type"] == "connected"
 
     assert len(sockets[0].requests("forget")) == 1
@@ -589,9 +569,7 @@ async def test_cleanup_task_does_not_close_socket_still_in_use(
 ) -> None:
     """A queued cleanup must not tear down a subscription a new client uses."""
     providers = Providers(monkeypatch)
-    monkeypatch.setitem(
-        deriv_symbols.SYMBOL_MAP, "EUR/USD", ("frxEURUSD", "prefer_deriv")
-    )
+    monkeypatch.setitem(deriv_symbols.SYMBOL_MAP, "EUR/USD", ("frxEURUSD", "prefer_deriv"))
     sockets: list[FakeSocket] = []
     subscription_ids: dict[str, int] = {}
 

@@ -53,7 +53,5 @@ def test_unknown_symbol_is_not_guessed() -> None:
 def test_classifier_supports_deriv_preferred_symbols(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    monkeypatch.setitem(
-        deriv_symbols.SYMBOL_MAP, "EUR/USD", ("frxEURUSD", "prefer_deriv")
-    )
+    monkeypatch.setitem(deriv_symbols.SYMBOL_MAP, "EUR/USD", ("frxEURUSD", "prefer_deriv"))
     assert deriv_symbols.classify("EUR/USD") == "prefer_deriv"
