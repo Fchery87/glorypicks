@@ -19,6 +19,7 @@ from app.routers import alerts, data, health, journal, signal, symbols, watchlis
 from app.routers.data import set_cache as set_data_cache
 from app.routers.signal import set_cache as set_signal_cache
 from app.routers.signal import set_signal_engine as set_signal_engine
+from app.services.market_data import ProviderUnavailableError
 from app.utils import CacheManager
 
 # Configure logging
@@ -139,6 +140,16 @@ async def root() -> Any:
         },
         "disclaimer": "This is educational software. Not financial advice.",
     }
+
+
+@app.exception_handler(ProviderUnavailableError)
+async def provider_unavailable_handler(
+    request: Request, exc: ProviderUnavailableError
+) -> JSONResponse:
+    """Report missing market data without inventing any."""
+    return JSONResponse(
+        status_code=503, content={"detail": str(exc), "code": "provider_unavailable"}
+    )
 
 
 @app.exception_handler(Exception)

@@ -28,16 +28,12 @@ def test_session_token_is_exposed_and_preserves_identity(client: TestClient) -> 
     response = client.get("/alerts", headers={"Origin": origin})
     assert response.status_code == 200
     token = response.headers["x-session-token"]
-    assert "x-session-token" in response.headers.get(
-        "access-control-expose-headers", ""
-    ).lower()
+    assert "x-session-token" in response.headers.get("access-control-expose-headers", "").lower()
     assert response.headers["access-control-allow-origin"] == origin
     identity = read_token(token)
     assert identity is not None
 
-    followup = client.get(
-        "/alerts", headers={"Origin": origin, "X-Session-Token": token}
-    )
+    followup = client.get("/alerts", headers={"Origin": origin, "X-Session-Token": token})
     assert followup.status_code == 200
     assert read_token(followup.headers["x-session-token"]) == identity
 

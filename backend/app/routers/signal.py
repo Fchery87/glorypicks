@@ -1,22 +1,23 @@
 """Signal generation router."""
 
 import logging
-from typing import Any, cast
+from typing import Any
 
 from fastapi import APIRouter, HTTPException, Query
 
-from app.adapters import AlphaVantageAdapter, DemoAdapter, FinnhubAdapter
 from app.config import settings
 from app.db import get_database
 from app.engine import SignalEngine
 from app.engine.kill_zones import KillZoneDetector, KillZoneType
 from app.models import (
-    AssetClass,
     Candle,
+    CandleFetch,
+    DataSource,
     ICTMapResponse,
     Interval,
     SignalResponse,
 )
+from app.services.market_data import ProviderUnavailableError, fetch_candles
 from app.utils import CacheManager
 from app.utils.time import utc_now, utc_timestamp
 
@@ -44,145 +45,85 @@ def set_signal_engine(engine: SignalEngine) -> Any:
     _signal_engine = engine
 
 
-async def get_provider_for_symbol(symbol: str) -> Any:
-    """
-    Determine the best provider for a symbol.
-
-    Simple heuristic:
-    - Crypto symbols (contains /) -> Binance
-    - Forex symbols (contains /) -> Finnhub or Alpha Vantage
-    - Stocks -> Finnhub or Alpha Vantage
-    """
-    from app.adapters import BinanceAdapter
-
-    # Crypto detection (e.g., BTC/USDT, ETH/USD)
-    if "/" in symbol or symbol.upper() in ["BTCUSDT", "ETHUSDT", "BNBUSDT"]:
-        return BinanceAdapter(), AssetClass.CRYPTO
-
-    # Forex detection (e.g., EURUSD, GBPUSD)
-    forex_pairs = ["EURUSD", "GBPUSD", "USDJPY", "AUDUSD", "USDCAD"]
-    if any(pair in symbol.upper() for pair in forex_pairs):
-        if settings.FINNHUB_API_KEY:
-            return FinnhubAdapter(settings.FINNHUB_API_KEY), AssetClass.FOREX
-        elif settings.ALPHAVANTAGE_API_KEY:
-            return AlphaVantageAdapter(settings.ALPHAVANTAGE_API_KEY), AssetClass.FOREX
-
-    # Default to stock providers. Fall back to the deterministic demo provider in
-    # fresh/dev environments so /signal behaves like /data without API keys.
-    if settings.FINNHUB_API_KEY:
-        return FinnhubAdapter(settings.FINNHUB_API_KEY), AssetClass.STOCK
-    elif settings.ALPHAVANTAGE_API_KEY:
-        return AlphaVantageAdapter(settings.ALPHAVANTAGE_API_KEY), AssetClass.STOCK
-
-    return DemoAdapter(), AssetClass.STOCK
+def _active_cache() -> CacheManager | None:
+    return _cache if settings.CACHE_ENABLED else None
 
 
-async def fetch_candles_with_failover(
-    symbol: str, interval: Interval, limit: int = 200
-) -> list[Candle]:
-    """Fetch candles with provider failover logic."""
+def _engine() -> SignalEngine:
+    global _signal_engine
+    if _signal_engine is None:
+        _signal_engine = SignalEngine()
+    return _signal_engine
+
+
+async def _fetch_optional(symbol: str, interval: Interval) -> CandleFetch | None:
     try:
-        provider, asset_class = await get_provider_for_symbol(symbol)
-    except HTTPException:
-        raise
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Provider selection error: {str(e)}")
+        return await fetch_candles(symbol, interval, 200, cache=_active_cache())
+    except ProviderUnavailableError:
+        return None
 
-    # Build providers list with failover
-    providers_to_try = [(provider, "primary")]
 
-    # Add fallback providers for stocks
-    if asset_class == AssetClass.STOCK:
-        if isinstance(provider, FinnhubAdapter) and settings.ALPHAVANTAGE_API_KEY:
-            providers_to_try.append(
-                (AlphaVantageAdapter(settings.ALPHAVANTAGE_API_KEY), "alphavantage")
-            )
-        elif isinstance(provider, AlphaVantageAdapter) and settings.FINNHUB_API_KEY:
-            providers_to_try.append((FinnhubAdapter(settings.FINNHUB_API_KEY), "finnhub"))
+async def compute_signal(symbol: str, style: str = "swing") -> SignalResponse:
+    """Build the multi-timeframe signal. Shared by the HTTP route and WebSocket stream."""
+    cache = _active_cache()
+    if cache is not None:
+        cached_signal = await cache.get_signal(symbol)
+        if cached_signal is not None:
+            return cached_signal
 
-    # Always add demo adapter as final fallback
-    providers_to_try.append((DemoAdapter(), "demo"))
+    fetches: dict[Interval, CandleFetch] = {}
+    for interval in (Interval.M15, Interval.H1, Interval.D1):
+        fetch = await _fetch_optional(symbol, interval)
+        if fetch is not None:
+            fetches[interval] = fetch
+    if not fetches:
+        raise ProviderUnavailableError(symbol)
 
-    # Try each provider
-    for prov, prov_name in providers_to_try:
-        try:
-            candles = await prov.get_historical_data(symbol, interval, limit)
-            if candles:
-                logger.info(f"Using {prov_name} provider for {symbol} {interval} (signal)")
-                return cast(list[Candle], candles)
-        except Exception as e:
-            logger.warning(f"{prov_name} provider failed for {symbol} {interval}: {e}")
-            continue
-        finally:
-            if hasattr(prov, "close"):
-                await prov.close()
+    def candles_for(interval: Interval) -> list[Candle]:
+        fetch = fetches.get(interval)
+        return fetch.candles if fetch is not None else []
 
-    # Return empty list if all providers failed
-    return []
+    signal = _engine().generate_signal(
+        symbol=symbol,
+        candles_15m=candles_for(Interval.M15),
+        candles_1h=candles_for(Interval.H1),
+        candles_1d=candles_for(Interval.D1),
+        style=style,
+    )
+    data_sources: dict[str, DataSource] = {
+        interval.value: fetch.source for interval, fetch in fetches.items()
+    }
+    signal = signal.model_copy(update={"data_sources": data_sources})
+    if cache is not None:
+        await cache.set_signal(symbol, signal)
+
+    # Keep a durable copy for later review.
+    price_at_signal = None
+    if Interval.M15 in fetches and fetches[Interval.M15].candles:
+        price_at_signal = fetches[Interval.M15].candles[-1].close
+    get_database().record_signal(
+        signal.model_dump(mode="json"),
+        {
+            "price_at_signal": price_at_signal,
+            **(signal.trade_plan.model_dump(mode="json") if signal.trade_plan else {}),
+        },
+    )
+    return signal
 
 
 @router.get("/signal", response_model=SignalResponse)
 async def get_signal(
     symbol: str = Query(..., description="Trading symbol (e.g., AAPL, BTC/USDT)"),
     style: str = Query("swing", pattern="^(swing|scalp)$"),
-) -> Any:
-    """
-    Generate trading signal for a symbol.
-
-    Analyzes multiple timeframes (15m, 1h, 1d) and returns:
-    - Recommendation (Buy/Sell/Neutral)
-    - Strength (0-100)
-    - Per-timeframe breakdown
-    - Human-readable rationale
-    """
-    # Check cache first
-    if _cache and settings.CACHE_ENABLED:
-        cached_signal = await _cache.get_signal(symbol)
-        if cached_signal:
-            return cached_signal
-
-    # Fetch data for all timeframes with failover
+) -> SignalResponse:
+    """Generate the multi-timeframe trading signal for a symbol."""
     try:
-        # Fetch candles for each timeframe using failover logic
-        candles_15m = await fetch_candles_with_failover(symbol, Interval.M15, 200)
-        candles_1h = await fetch_candles_with_failover(symbol, Interval.H1, 200)
-        candles_1d = await fetch_candles_with_failover(symbol, Interval.D1, 200)
-
-        # Check if we have sufficient data
-        if not candles_15m and not candles_1h and not candles_1d:
-            raise HTTPException(status_code=404, detail=f"No data found for symbol {symbol}")
-
-        # Generate signal using ICT-enhanced engine
-        global _signal_engine
-        if _signal_engine is None:
-            _signal_engine = SignalEngine()
-
-        signal = _signal_engine.generate_signal(
-            symbol=symbol,
-            candles_15m=candles_15m,
-            candles_1h=candles_1h,
-            candles_1d=candles_1d,
-            style=style,
-        )
-
-        # Cache the signal and keep a durable copy for later review.
-        if _cache and settings.CACHE_ENABLED:
-            await _cache.set_signal(symbol, signal)
-        get_database().record_signal(
-            signal.model_dump(mode="json"),
-            {
-                "price_at_signal": candles_15m[-1].close if candles_15m else None,
-                **(signal.trade_plan.model_dump(mode="json") if signal.trade_plan else {}),
-            },
-        )
-
-        return signal
-
-    except HTTPException:
+        return await compute_signal(symbol, style)
+    except ProviderUnavailableError:
         raise
-    except Exception as e:
-        logger.error(f"Error generating signal for {symbol}: {e}", exc_info=True)
-        raise HTTPException(status_code=500, detail=f"Error generating signal: {str(e)}")
+    except Exception:
+        logger.exception("Error generating signal for %s", symbol)
+        raise HTTPException(status_code=500, detail="Error generating signal")
 
 
 @router.get("/signal/{symbol}/history")
@@ -199,38 +140,21 @@ async def get_ict_analysis(
     interval: Interval = Query(Interval.H1),
     min_rr: float = Query(1.5, ge=1.0, le=5.0),
 ) -> ICTMapResponse:
-    """
-    Get detailed ICT strategy analysis for a symbol.
-
-    Returns detailed breakdown of ICT patterns including:
-    - Order blocks
-    - Fair value gaps
-    - Breaker blocks
-    - Market structure (BOS/MSS)
-    """
+    """Chart-ready ICT analysis for one symbol and interval."""
     try:
-        # Fetch data
-        candles = await fetch_candles_with_failover(symbol, interval, 200)
-
-        if not candles:
-            raise HTTPException(status_code=404, detail=f"No data found for {symbol}")
-
-        # Initialize signal engine if needed
-        global _signal_engine
-        if _signal_engine is None:
-            _signal_engine = SignalEngine()
-
-        return _signal_engine.generate_ict_map(
+        fetch = await fetch_candles(symbol, interval, 200, cache=_active_cache())
+        return _engine().generate_ict_map(
             symbol=symbol,
-            candles=candles,
+            candles=fetch.candles,
             interval=interval,
             min_rr=min_rr,
+            source=fetch.source,
         )
-
-    except HTTPException:
+    except ProviderUnavailableError:
         raise
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Error generating ICT analysis: {str(e)}")
+    except Exception:
+        logger.exception("Error generating ICT analysis for %s", symbol)
+        raise HTTPException(status_code=500, detail="Error generating ICT analysis")
 
 
 @router.get("/killzone")

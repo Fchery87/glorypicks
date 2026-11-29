@@ -13,8 +13,9 @@ from app.adapters.binance_ws import binance_ws_manager
 from app.adapters.finnhub_ws import finnhub_ws_manager
 from app.config import settings
 from app.models import Interval, Signal
-from app.routers.signal import get_signal
+from app.routers.signal import compute_signal
 from app.services.alert_service import alert_service
+from app.services.market_data import ProviderUnavailableError, fetch_candles
 
 logger = logging.getLogger(__name__)
 
@@ -169,7 +170,7 @@ async def stream_signal_updates(
             await asyncio.sleep(60)
 
             try:
-                signal = await get_signal(symbol)
+                signal = await compute_signal(symbol)
                 await websocket.send_json(
                     {"type": "signal", "symbol": symbol, "payload": signal.model_dump()}
                 )
@@ -200,43 +201,26 @@ async def stream_signal_updates(
         logger.error(f"Signal stream error for {symbol}: {e}")
 
 
-async def fallback_polling_stream(websocket: WebSocket, symbol: str) -> Any:
-    """
-    Fallback to polling if WebSocket streams are unavailable.
-
-    Used when provider WebSocket is not available or fails.
-    """
-    from app.routers.data import get_provider_for_symbol
-
-    provider = None  # Initialize to prevent UnboundLocalError
-
+async def fallback_polling_stream(websocket: WebSocket, symbol: str) -> None:
+    """Poll for the latest price when no provider stream is available."""
     try:
-        provider, _ = await get_provider_for_symbol(symbol)
-
         while True:
-            await asyncio.sleep(5)  # Poll every 5 seconds
-
+            await asyncio.sleep(5)
             try:
-                # Fetch latest candle
-                candles_15m = await provider.get_historical_data(symbol, Interval.M15, 1)
-                if candles_15m:
-                    latest_candle = candles_15m[-1]
-                    await websocket.send_json(
-                        {
-                            "type": "price",
-                            "symbol": symbol,
-                            "ts": int(datetime.now(UTC).timestamp() * 1000),
-                            "price": latest_candle.c,
-                        }
-                    )
-            except Exception as e:
-                logger.error(f"Error in fallback polling for {symbol}: {e}")
-
+                fetch = await fetch_candles(symbol, Interval.M15, 1)
+            except ProviderUnavailableError:
+                continue
+            await websocket.send_json(
+                {
+                    "type": "price",
+                    "symbol": symbol,
+                    "ts": int(datetime.now(UTC).timestamp() * 1000),
+                    "price": fetch.candles[-1].c,
+                    "source": fetch.source,
+                }
+            )
     except Exception as e:
         logger.error(f"Fallback polling error for {symbol}: {e}")
-    finally:
-        if provider is not None and hasattr(provider, "close"):
-            await provider.close()
 
 
 @router.websocket("/ws")

@@ -17,7 +17,6 @@ from app.auth import issue_token
 from app.db import Database, set_database
 from app.main import app
 
-
 KNOWN_TEST_SESSIONS = (
     "one",
     "two",

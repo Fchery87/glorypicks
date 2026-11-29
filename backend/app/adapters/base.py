@@ -53,6 +53,10 @@ class ProviderAdapter(ABC):
         """
         pass
 
+    async def close(self) -> None:
+        """Release network resources. Adapters with clients override this."""
+        return None
+
     def _interval_to_provider_format(self, interval: Interval) -> str | tuple[str, str | None]:
         """
         Convert internal interval to provider-specific format.

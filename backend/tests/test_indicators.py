@@ -1,7 +1,8 @@
 """Unit tests for technical indicators."""
 
-import pytest
 import numpy as np
+import pytest
+
 from app.indicators import Indicators
 from app.models import Candle
 

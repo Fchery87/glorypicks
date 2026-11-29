@@ -5,6 +5,7 @@ from typing import Any, cast
 from app.indicators import Indicators
 from app.models import (
     Candle,
+    DataSource,
     FairValueGap,
     ICTAnnotation,
     ICTMapResponse,
@@ -110,6 +111,7 @@ class SignalEngine:
         candles: list[Candle],
         interval: Interval,
         min_rr: float = 1.5,
+        source: DataSource,
     ) -> ICTMapResponse:
         """Generate an isolated, chart-ready ICT map."""
         ict_strategies = ICTStrategies()
@@ -207,6 +209,7 @@ class SignalEngine:
             higher_timeframe_bias=timeframe_bias,
             annotations=annotations,
             trade_plan=trade_plan,
+            source=source,
             analysis_summary=(
                 f"ICT Map detected {len(ict_signals)} ICT signals, "
                 f"{len(ict_strategies.order_blocks)} order blocks, "

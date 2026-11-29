@@ -39,6 +39,9 @@ class Recommendation(StrEnum):
     NEUTRAL = "Neutral"
 
 
+DataSource = Literal["finnhub", "alphavantage", "binance", "demo"]
+
+
 class MiniSignal(StrEnum):
     """Per-timeframe signal enum."""
 
@@ -216,6 +219,7 @@ class ICTMapResponse(BaseModel):
     trade_plan: TradePlan
     analysis_summary: str
     updated_at: str
+    source: DataSource
 
     # Keep the original fields while clients migrate to annotations.
     signals: list[ICTSignalResult] = Field(default_factory=list)
@@ -262,12 +266,20 @@ class Candle(BaseModel):
         return self.v
 
 
+class CandleFetch(BaseModel):
+    """Candles together with the provider that produced them."""
+
+    candles: list[Candle]
+    source: DataSource
+
+
 class HistoricalDataResponse(BaseModel):
     """Response model for GET /data endpoint."""
 
     symbol: str
     interval: Interval
     candles: list[Candle]
+    source: DataSource
 
 
 class SignalBreakdown(BaseModel):
@@ -287,6 +299,9 @@ class SignalResponse(BaseModel):
     breakdown: SignalBreakdown
     rationale: list[str] = Field(..., description="Human-readable rationale bullets")
     updated_at: str = Field(..., description="ISO-8601 timestamp")
+    data_sources: dict[str, DataSource] = Field(
+        default_factory=dict, description="Provider used per interval, keyed by interval value"
+    )
     ict_analysis: ICTAnalysis | None = Field(default=None, description="ICT strategy analysis")
     confidence_score: float | None = Field(
         default=None, ge=0, le=100, description="Overall confidence 0-100"
