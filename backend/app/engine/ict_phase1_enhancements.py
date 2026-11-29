@@ -17,6 +17,18 @@ from ..config import settings
 from ..models import Candle
 
 
+def volume_is_available(volumes: list[float]) -> bool:
+    """Whether a candle series carries usable volume data.
+
+    Some providers (Deriv) return OHLC without a volume field and map it to
+    0.0. An all-zero series means volume is unavailable, not that every candle
+    traded zero volume: using it for a confirmation or a penalty would present
+    missing data as evidence. The check looks only at the values, so it is
+    source-agnostic and leaves real-market behaviour untouched.
+    """
+    return any(volume > 0.0 for volume in volumes)
+
+
 class KillZoneType(Enum):
     """ICT Kill Zone types"""
 
@@ -315,9 +327,11 @@ class ICTPhase1Enhancements:
         sweeps: list[LiquiditySweep] = []
         recent_candles = candles[-lookback:]
 
-        # Calculate average volume for confirmation
+        # Calculate average volume for confirmation. All-zero volume means the
+        # provider supplied no volume data, so no bonus may be claimed from it.
         volumes = [c.v for c in recent_candles]
         avg_volume = sum(volumes) / len(volumes) if volumes else 0
+        volume_available = volume_is_available(volumes)
 
         for i, candle in enumerate(recent_candles):
             # Check buy-side liquidity sweeps (price pokes above highs, reverses down)
@@ -337,7 +351,10 @@ class ICTPhase1Enhancements:
                                 pool_level=pool_level,
                                 sweep_timestamp=candle.t,
                                 expectation="bearish_move",
-                                strength=min(95, 75 + (20 if candle.v > avg_volume else 0)),
+                                strength=min(
+                                    95,
+                                    75 + (20 if volume_available and candle.v > avg_volume else 0),
+                                ),
                                 is_confirmed=True,
                                 reversal_candle_index=len(candles) - len(recent_candles) + i,
                             )
@@ -360,7 +377,10 @@ class ICTPhase1Enhancements:
                                 pool_level=pool_level,
                                 sweep_timestamp=candle.t,
                                 expectation="bullish_move",
-                                strength=min(95, 75 + (20 if candle.v > avg_volume else 0)),
+                                strength=min(
+                                    95,
+                                    75 + (20 if volume_available and candle.v > avg_volume else 0),
+                                ),
                                 is_confirmed=True,
                                 reversal_candle_index=len(candles) - len(recent_candles) + i,
                             )
@@ -399,6 +419,9 @@ class ICTPhase1Enhancements:
 
         if not candles:
             return enhancement_bonus, rationale_parts
+
+        if not volume_is_available([c.v for c in candles]):
+            rationale_parts.append("Volume data unavailable: no volume confirmation")
 
         current_timestamp = candles[-1].t
 
