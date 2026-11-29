@@ -16,6 +16,7 @@ import pandas as pd
 from app.utils.time import utc_now
 
 from ..models import Candle
+from .ict_phase1_enhancements import volume_is_available
 
 
 class MarketRegime(Enum):
@@ -327,11 +328,14 @@ class SignalQualityScorer:
         """
         risk_factors = []
 
-        # 1. Low volume check
-        recent_volume = df["volume"].tail(5).mean()
-        avg_volume = df["volume"].mean()
-        if recent_volume < avg_volume * 0.5:
-            risk_factors.append(20)  # Low volume
+        # 1. Low volume check. All-zero volume means the provider supplied no
+        #    volume data (Deriv maps its candles to 0.0), so the penalty cannot
+        #    be asserted from a missing value.
+        if volume_is_available(list(df["volume"])):
+            recent_volume = df["volume"].tail(5).mean()
+            avg_volume = df["volume"].mean()
+            if recent_volume < avg_volume * 0.5:
+                risk_factors.append(20)  # Low volume
 
         # 2. Choppy market detection
         closes = df["close"].values
