@@ -1,6 +1,5 @@
 """Candle fixtures and persistence checks for the signal path."""
 
-from app.db import get_database
 from app.engine import SignalEngine
 from app.models import Candle, Interval
 

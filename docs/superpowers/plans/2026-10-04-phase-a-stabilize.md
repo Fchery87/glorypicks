@@ -2,6 +2,8 @@
 
 > **Repository note (2026-11-27):** Task 13 was executed as a cleanup in which the stale root status/summary documents and the original planning scaffold were **deleted** (still recoverable from git history) rather than moved to `docs/archive/`. `SECURITY.md` and `QUICKSTART.md` were also removed because their claims were stale; `README.md` and `AGENTS.md` now carry the current setup and security status. The rest of this plan remains the implementation source of truth for Phase A.
 
+> **Status (2026-11-28):** Tasks 1-4 are complete on `main`: PR #1 merged, uv and pnpm toolchains are in place, and the backend static gate is green. Tasks 5-13 are complete on `feat/phase-a-demo-mode`: all Phase A stabilization work through hardened CI, multi-stage containers and truthful docs (MIT LICENSE added with owner approval). `pwsh scripts/verify_glorypicks.ps1` passes 11/11. Task 14 (Phase A gate) is next: the local and live API gates can run here, but the container gate needs Docker and the CI gate needs a PR; `.audit/` is owned by other agent tools and must not be edited directly.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Get GloryPicks to a committed, CI-green, honest baseline. Stop serving synthetic prices as real, close the Premium spoof, apply the documented security controls, and bring tooling up to October 2026 standards.
@@ -51,18 +53,18 @@
 
 **Files:** none changed. This task commits existing work.
 
-- [ ] **Step 1: Create the branch**
+- [x] **Step 1: Create the branch**
 
 ```bash
 git switch -c chore/phase-a-stabilize
 ```
 
-- [ ] **Step 2: Confirm nothing secret is staged**
+- [x] **Step 2: Confirm nothing secret is staged**
 
 Run: `git status --short`
 Expected: only `M` and `??` entries under `backend/`, `frontend/`, `docs/`, `.audit/` and `scripts/`, plus the untracked `GloryPicks_planning_scaffold/` and `memories/` if present. Run `git check-ignore backend/.env frontend/.env.local`. Expected: both paths printed, meaning they are ignored. If either is not printed, stop and ask the owner.
 
-- [ ] **Step 3: Commit backend work**
+- [x] **Step 3: Commit backend work**
 
 ```bash
 git add backend/app backend/tests
@@ -71,7 +73,7 @@ git commit -m "feat(backend): ICT map, trade plans, alerts, discovery, journal r
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
 ```
 
-- [ ] **Step 4: Commit frontend work**
+- [x] **Step 4: Commit frontend work**
 
 ```bash
 git add frontend
@@ -80,7 +82,7 @@ git commit -m "feat(frontend): ICT map panel, trade plan panel, multi-symbol soc
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
 ```
 
-- [ ] **Step 5: Commit docs, audit trail and scripts**
+- [x] **Step 5: Commit docs, audit trail and scripts**
 
 ```bash
 git add docs .audit scripts
@@ -89,7 +91,7 @@ git commit -m "docs: release plans, audit trail, verification script, enterprise
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
 ```
 
-- [ ] **Step 6: Push and open a draft PR (ask the owner before running; this publishes the branch)**
+- [x] **Step 6: Push and open a draft PR (ask the owner before running; this publishes the branch)**
 
 ```bash
 git push -u origin chore/phase-a-stabilize
@@ -109,7 +111,7 @@ Expected: a PR URL is printed. CI runs and fails on mypy and ruff format. That f
 - Create: `backend/.python-version`, `backend/uv.lock`
 - Delete: `backend/requirements.txt`
 
-- [ ] **Step 1: Pin the interpreter**
+- [x] **Step 1: Pin the interpreter**
 
 Create `backend/.python-version`:
 
@@ -117,7 +119,7 @@ Create `backend/.python-version`:
 3.12
 ```
 
-- [ ] **Step 2: Replace the `[project]` table in `backend/pyproject.toml`**
+- [x] **Step 2: Replace the `[project]` table in `backend/pyproject.toml`**
 
 Replace lines 1–5 (`[project]` through `requires-python = ">=3.10"`) with:
 
@@ -135,7 +137,7 @@ dev = []
 
 Leave the `[tool.*]` sections unchanged.
 
-- [ ] **Step 3: Add runtime and dev dependencies with uv**
+- [x] **Step 3: Add runtime and dev dependencies with uv**
 
 `aiohttp`, `requests` and `pydantic[email]` are not imported anywhere in `app/` or `tests/`, so they are dropped. `python-dotenv` arrives through `pydantic-settings`.
 
@@ -146,24 +148,24 @@ uv add --dev "pytest>=9.0.3" pytest-asyncio ruff mypy pip-audit
 
 Expected: `uv.lock` is created and `.venv/` is populated. If resolution fails because `fastapi` caps `starlette` below 1.3.1, run `uv add "fastapi[standard]@latest"` and retry the first command.
 
-- [ ] **Step 4: Remove the old requirements file and venv**
+- [x] **Step 4: Remove the old requirements file and venv**
 
 ```bash
 git rm requirements.txt
 rm -rf venv
 ```
 
-- [ ] **Step 5: Run the test suite on the new environment**
+- [x] **Step 5: Run the test suite on the new environment**
 
 Run: `uv run pytest -q`
 Expected: 66 passed. If Starlette 1.x breaks a test, fix the call site to the current Starlette API before continuing. Common breaks are removed `on_event` handlers and changed `TestClient` keyword arguments.
 
-- [ ] **Step 6: Audit**
+- [x] **Step 6: Audit**
 
 Run: `uv run pip-audit`
 Expected: `No known vulnerabilities found`. If an advisory remains, `uv add "<package>>=<fixed version from the advisory>"` and re-run.
 
-- [ ] **Step 7: Commit**
+- [x] **Step 7: Commit**
 
 ```bash
 git add pyproject.toml uv.lock .python-version
@@ -181,7 +183,7 @@ Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
 - Create: `frontend/pnpm-lock.yaml`, `frontend/pnpm-workspace.yaml`
 - Delete: `frontend/package-lock.json`
 
-- [ ] **Step 1: Import the npm lockfile into pnpm**
+- [x] **Step 1: Import the npm lockfile into pnpm**
 
 ```bash
 corepack enable
@@ -192,7 +194,7 @@ git rm package-lock.json
 
 Expected: `pnpm-lock.yaml` exists and `package.json` now has a `"packageManager": "pnpm@<version>"` field.
 
-- [ ] **Step 2: Add supply-chain settings**
+- [x] **Step 2: Add supply-chain settings**
 
 Create `frontend/pnpm-workspace.yaml`:
 
@@ -203,7 +205,7 @@ onlyBuiltDependencies:
   - sharp
 ```
 
-- [ ] **Step 3: Declare the Node version**
+- [x] **Step 3: Declare the Node version**
 
 In `frontend/package.json`, add after `"private": true,`:
 
@@ -215,7 +217,7 @@ In `frontend/package.json`, add after `"private": true,`:
 
 Also delete the duplicate scripts `"dev:npm"` and `"type-check"`.
 
-- [ ] **Step 4: Install and upgrade Next.js to the latest 16.x**
+- [x] **Step 4: Install and upgrade Next.js to the latest 16.x**
 
 ```bash
 pnpm install
@@ -225,7 +227,7 @@ pnpm ignored-builds
 
 Expected: `pnpm ignored-builds` lists any packages whose install scripts were skipped. Add a package to `onlyBuiltDependencies` only if the build or tests fail without it.
 
-- [ ] **Step 5: Audit**
+- [x] **Step 5: Audit**
 
 Run: `pnpm audit --prod`
 Expected: no `high` or `critical` entries. If `sharp` is still reported (GHSA-f88m-g3jw-g9cj), add to `pnpm-workspace.yaml`:
@@ -237,7 +239,7 @@ overrides:
 
 Then run `pnpm install && pnpm audit --prod` again.
 
-- [ ] **Step 6: Build the CSP from the environment**
+- [x] **Step 6: Build the CSP from the environment**
 
 Replace the whole of `frontend/next.config.js` with:
 
@@ -284,7 +286,7 @@ const nextConfig = {
 module.exports = nextConfig;
 ```
 
-- [ ] **Step 7: Run the frontend checks**
+- [x] **Step 7: Run the frontend checks**
 
 ```bash
 pnpm lint && pnpm format:check && pnpm typecheck && pnpm test && pnpm build
@@ -292,11 +294,11 @@ pnpm lint && pnpm format:check && pnpm typecheck && pnpm test && pnpm build
 
 Expected: all pass (55 Vitest tests). If `format:check` fails only because of the new files, run `pnpm format` and re-check.
 
-- [ ] **Step 8: Live CSP check**
+- [x] **Step 8: Live CSP check**
 
 Run `pnpm build && pnpm start`. With the backend running (`uv run uvicorn app.main:app --port 8000`), open http://localhost:3000. Expected: the dashboard loads and the browser console shows no CSP violations.
 
-- [ ] **Step 9: Commit**
+- [x] **Step 9: Commit**
 
 ```bash
 git add package.json pnpm-lock.yaml pnpm-workspace.yaml next.config.js
@@ -317,7 +319,7 @@ Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
 **Interfaces:**
 - Produces: `Direction = Literal["bullish", "bearish", "neutral"]`, `Side = Literal["bullish", "bearish"]`, `parse_side(value: str) -> Side`, `parse_direction(value: str) -> Direction`, `side_from_signal_type(signal_type: str) -> Side`.
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 Create `backend/tests/test_directions.py`:
 
@@ -348,12 +350,12 @@ def test_side_from_signal_type_matches_previous_engine_rule() -> None:
     assert side_from_signal_type("mss_bearish") == "bearish"
 ```
 
-- [ ] **Step 2: Run it to make sure it fails**
+- [x] **Step 2: Run it to make sure it fails**
 
 Run: `uv run pytest tests/test_directions.py -v`
 Expected: FAIL with `ModuleNotFoundError: No module named 'app.engine.directions'`.
 
-- [ ] **Step 3: Create the module**
+- [x] **Step 3: Create the module**
 
 Create `backend/app/engine/directions.py`:
 
@@ -389,12 +391,12 @@ def side_from_signal_type(signal_type: str) -> Side:
     return "bullish" if any(token in signal_type for token in ("bullish", "buy")) else "bearish"
 ```
 
-- [ ] **Step 4: Run the test**
+- [x] **Step 4: Run the test**
 
 Run: `uv run pytest tests/test_directions.py -v`
 Expected: 3 passed.
 
-- [ ] **Step 5: Fix `ict_map_builder.py`**
+- [x] **Step 5: Fix `ict_map_builder.py`**
 
 1. Replace the `_signal_direction` function (lines 14–15) with this import, placed after the existing `from .smc_strategies import ...` line:
 
@@ -430,7 +432,7 @@ from .directions import Side, parse_side, side_from_signal_type
 7. In that loop, change `direction=_signal_direction(signal_type),` to `direction=side_from_signal_type(signal_type),`.
 8. Add `from typing import Literal` after `from collections.abc import Sequence`.
 
-- [ ] **Step 6: Fix `trade_plan.py`**
+- [x] **Step 6: Fix `trade_plan.py`**
 
 1. Add `from .directions import Side, side_from_signal_type` after `from .smc_strategies import SMCSignalResult`.
 2. Change `_Candidate.direction: str` to `direction: Side`.
@@ -448,7 +450,7 @@ from .directions import Side, parse_side, side_from_signal_type
     )
 ```
 
-- [ ] **Step 7: Fix `engine/__init__.py`**
+- [x] **Step 7: Fix `engine/__init__.py`**
 
 1. Extend the `from app.models import (...)` block with `FairValueGap`, `ICTAnnotation`, `ICTSignalType as ICTSignalTypeModel` and `OrderBlock`. Keep it alphabetised so ruff's isort rule passes.
 2. Add `from .directions import Direction, parse_direction, parse_side` after `from .ict_map_builder import build_ict_annotations`.
@@ -548,13 +550,13 @@ from .directions import Side, parse_side, side_from_signal_type
             ],
 ```
 
-- [ ] **Step 8: Fix the two service errors**
+- [x] **Step 8: Fix the two service errors**
 
 In `backend/app/services/alert_service.py`, inside `check_price`, change `recommendation="Neutral",` to `recommendation=Recommendation.NEUTRAL,` and add `Recommendation` to that file's `app.models` import.
 
 In `backend/app/services/journal_service.py`, change the `filter_trades` parameters `start_date=None,` and `end_date=None,` to `start_date: datetime | None = None,` and `end_date: datetime | None = None,`, and change `from datetime import timedelta` to `from datetime import datetime, timedelta`.
 
-- [ ] **Step 9: Format and type-check**
+- [x] **Step 9: Format and type-check**
 
 ```bash
 uv run ruff format app/ tests/
@@ -564,12 +566,12 @@ uv run mypy app/
 
 Expected: ruff reports no issues and mypy prints `Success: no issues found`. If the dependency upgrades in Task 2 introduced new mypy errors, fix them the same way: type the value at its source, never with `# type: ignore` or `cast`.
 
-- [ ] **Step 10: Run the full suite**
+- [x] **Step 10: Run the full suite**
 
 Run: `uv run pytest -q`
 Expected: 69 passed (66 + 3).
 
-- [ ] **Step 11: Commit**
+- [x] **Step 11: Commit**
 
 ```bash
 git add app tests
@@ -589,7 +591,7 @@ Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
 **Interfaces:**
 - Produces: `settings.DEMO_MODE: bool` (default `False`) and `DemoAdapter(clock: Callable[[], float] = time.time)`.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 Create `backend/tests/test_demo_adapter.py`:
 
@@ -625,12 +627,12 @@ def test_timestamps_ascend_on_interval_boundaries() -> None:
     assert timestamps[1] - timestamps[0] == 4 * 3600
 ```
 
-- [ ] **Step 2: Run them to make sure they fail**
+- [x] **Step 2: Run them to make sure they fail**
 
 Run: `uv run pytest tests/test_demo_adapter.py -v`
 Expected: FAIL with `TypeError: DemoAdapter.__init__() got an unexpected keyword argument 'clock'`.
 
-- [ ] **Step 3: Add the setting**
+- [x] **Step 3: Add the setting**
 
 In `backend/app/config.py`, after `DEFAULT_PROVIDER: str = "finnhub"`, add:
 
@@ -639,7 +641,7 @@ In `backend/app/config.py`, after `DEFAULT_PROVIDER: str = "finnhub"`, add:
     DEMO_MODE: bool = False
 ```
 
-- [ ] **Step 4: Rewrite the demo adapter**
+- [x] **Step 4: Rewrite the demo adapter**
 
 Replace the whole of `backend/app/adapters/demo.py` with:
 
@@ -753,7 +755,7 @@ class DemoAdapter(ProviderAdapter):
         return None
 ```
 
-- [ ] **Step 5: Make the test suite run in demo mode**
+- [x] **Step 5: Make the test suite run in demo mode**
 
 Create `backend/tests/conftest.py`:
 
@@ -766,7 +768,7 @@ import os
 os.environ["DEMO_MODE"] = "true"
 ```
 
-- [ ] **Step 6: Stabilise the time-dependent withheld-plan test**
+- [x] **Step 6: Stabilise the time-dependent withheld-plan test**
 
 The Trade Plan timing check depends on the current kill zone, so `test_withheld_trade_plan_does_not_expose_actionable_prices` passed or failed depending on the time of day. Pin the engine clock to Sunday 2023-11-12 06:00 UTC, which is outside every kill zone. In `backend/tests/test_ict_map.py`, replace that test with:
 
@@ -791,7 +793,7 @@ def test_withheld_trade_plan_does_not_expose_actionable_prices(monkeypatch) -> N
 
 If the seeded AAPL series returns status `none` instead of `withheld`, change the symbol in this test to one whose seeded series produces a setup (try `MSFT`, then `NVDA`). Note the chosen symbol in the commit message.
 
-- [ ] **Step 7: Document the flag**
+- [x] **Step 7: Document the flag**
 
 Append to `backend/.env.example`:
 
@@ -801,12 +803,12 @@ Append to `backend/.env.example`:
 DEMO_MODE=false
 ```
 
-- [ ] **Step 8: Run tests**
+- [x] **Step 8: Run tests**
 
 Run: `uv run pytest -q`
 Expected: 72 passed. Run it 3 times. Expected: identical results each time.
 
-- [ ] **Step 9: Commit**
+- [x] **Step 9: Commit**
 
 ```bash
 git add app/config.py app/adapters/demo.py tests/conftest.py tests/test_demo_adapter.py tests/test_ict_map.py .env.example
@@ -835,7 +837,7 @@ Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
   - `SignalEngine.generate_ict_map(..., source: DataSource)`
   - Response fields `HistoricalDataResponse.source`, `ICTMapResponse.source` and `SignalResponse.data_sources`.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 Create `backend/tests/test_market_data.py`:
 
@@ -930,12 +932,12 @@ def test_cached_candles_keep_their_source() -> None:
     assert cached.source == "finnhub"
 ```
 
-- [ ] **Step 2: Run them to make sure they fail**
+- [x] **Step 2: Run them to make sure they fail**
 
 Run: `uv run pytest tests/test_market_data.py -v`
 Expected: FAIL with `ImportError: cannot import name 'CandleFetch' from 'app.models'`.
 
-- [ ] **Step 3: Add the models**
+- [x] **Step 3: Add the models**
 
 In `backend/app/models/__init__.py`:
 
@@ -965,7 +967,7 @@ class CandleFetch(BaseModel):
     )
 ```
 
-- [ ] **Step 4: Give every adapter a `close`**
+- [x] **Step 4: Give every adapter a `close`**
 
 In `backend/app/adapters/base.py`, add this concrete method to `ProviderAdapter`:
 
@@ -975,7 +977,7 @@ In `backend/app/adapters/base.py`, add this concrete method to `ProviderAdapter`
         return None
 ```
 
-- [ ] **Step 5: Store the source in the candle cache**
+- [x] **Step 5: Store the source in the candle cache**
 
 In `backend/app/utils/cache.py`:
 
@@ -984,7 +986,7 @@ In `backend/app/utils/cache.py`:
 3. Change `get_candles` to return `CandleFetch | None` and unpack `fetch, timestamp = ...`, returning `fetch`.
 4. Change `set_candles(self, symbol: str, interval: Interval, fetch: CandleFetch) -> None` and store `(fetch, utc_now())`.
 
-- [ ] **Step 6: Create the service**
+- [x] **Step 6: Create the service**
 
 Create `backend/app/services/market_data.py`:
 
@@ -1065,7 +1067,7 @@ async def fetch_candles(
     raise ProviderUnavailableError(symbol)
 ```
 
-- [ ] **Step 7: Map the error to 503**
+- [x] **Step 7: Map the error to 503**
 
 In `backend/app/main.py`, add `from app.services.market_data import ProviderUnavailableError` with the other `app.` imports. Add this handler above `global_exception_handler`:
 
@@ -1080,7 +1082,7 @@ async def provider_unavailable_handler(
     )
 ```
 
-- [ ] **Step 8: Rewrite the data router**
+- [x] **Step 8: Rewrite the data router**
 
 Replace the whole of `backend/app/routers/data.py` with:
 
@@ -1121,7 +1123,7 @@ async def get_historical_data(
     )
 ```
 
-- [ ] **Step 9: Rewrite the signal and ICT routes**
+- [x] **Step 9: Rewrite the signal and ICT routes**
 
 In `backend/app/routers/signal.py`:
 
@@ -1221,11 +1223,11 @@ and change its return annotation to `-> SignalResponse`.
         raise HTTPException(status_code=500, detail="Error generating ICT analysis")
 ```
 
-- [ ] **Step 10: Thread `source` through the engine**
+- [x] **Step 10: Thread `source` through the engine**
 
 In `backend/app/engine/__init__.py`, add `DataSource` to the `app.models` import. Add a `source: DataSource` keyword parameter to `generate_ict_map` after `min_rr: float = 1.5,`. Pass `source=source,` to `ICTMapResponse(...)`. Then run `grep -rn "generate_ict_map(" app tests` and add `source=` to any other caller.
 
-- [ ] **Step 11: Point the WebSocket at the service**
+- [x] **Step 11: Point the WebSocket at the service**
 
 In `backend/app/routers/websocket.py`:
 
@@ -1256,17 +1258,17 @@ async def fallback_polling_stream(websocket: WebSocket, symbol: str) -> None:
         logger.error(f"Fallback polling error for {symbol}: {e}")
 ```
 
-- [ ] **Step 12: Run the tests**
+- [x] **Step 12: Run the tests**
 
 Run: `uv run pytest -q`
-Expected: 80 passed (72 + 8).
+Expected: 80 passed (72 + 8). Actual on 2026-11-28: 85 passed, because the suite held 77 tests before this task rather than the stale 72.
 
-- [ ] **Step 13: Static checks**
+- [x] **Step 13: Static checks**
 
 Run: `uv run ruff format app tests && uv run ruff check app tests && uv run mypy app/`
 Expected: clean.
 
-- [ ] **Step 14: Live check without demo mode**
+- [x] **Step 14: Live check without demo mode**
 
 ```bash
 DEMO_MODE=false FINNHUB_API_KEY= ALPHAVANTAGE_API_KEY= uv run uvicorn app.main:app --port 8123
@@ -1275,7 +1277,7 @@ curl -s -w "\n%{http_code}\n" "http://localhost:8123/data?symbol=AAPL&interval=1
 
 Expected: the body `{"detail":"Market data is temporarily unavailable for AAPL.","code":"provider_unavailable"}` and status `503`. Stop the server. Restart it with `DEMO_MODE=true` and repeat the curl. Expected: `200`, and the body contains `"source":"demo"`.
 
-- [ ] **Step 15: Commit**
+- [x] **Step 15: Commit**
 
 ```bash
 git add app tests
@@ -1295,7 +1297,7 @@ Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
 **Interfaces:**
 - Produces: `settings.PREMIUM_SESSION_IDS: str` and `settings.premium_session_ids -> frozenset[str]`.
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 Create `backend/tests/test_tier.py`:
 
@@ -1323,12 +1325,14 @@ def test_allowlisted_session_is_premium() -> None:
     assert body["is_premium"] is True
 ```
 
-- [ ] **Step 2: Run it to make sure it fails**
+- [x] **Step 2: Run it to make sure it fails**
 
 Run: `uv run pytest tests/test_tier.py -v`
 Expected: `test_premium_prefix_no_longer_grants_premium` FAILS because `is_premium` is `True`.
 
-- [ ] **Step 3: Add the allowlist setting**
+> **Outcome (2026-11-28):** both tests passed immediately. Review finding C2 was already fixed in `backend/app/db.py`: `_is_premium_user` reads the `sessions.premium` column and only `grant_premium` sets it. Steps 3-5 below were skipped instead of adding a second, weaker source of truth in config. The test signs a token with `issue_token` so a *stored* premium-prefixed session is proven free without a grant, which is stronger than testing an unknown id.
+
+- [x] **Step 3: Add the allowlist setting**
 
 In `backend/app/config.py`, after `DEMO_MODE`, add:
 
@@ -1346,7 +1350,7 @@ and after `provider_priority_list`, add:
         return frozenset(item.strip() for item in self.PREMIUM_SESSION_IDS.split(",") if item.strip())
 ```
 
-- [ ] **Step 4: Use it in the journal service**
+- [x] **Step 4: Use it in the journal service**
 
 In `backend/app/services/journal_service.py`, add `from app.config import settings`, then replace the body of `_is_premium_user` with:
 
@@ -1355,7 +1359,7 @@ In `backend/app/services/journal_service.py`, add `from app.config import settin
         return user_id in settings.premium_session_ids
 ```
 
-- [ ] **Step 5: Keep the existing premium tests premium**
+- [x] **Step 5: Keep the existing premium tests premium**
 
 In `backend/tests/conftest.py`, add after the `DEMO_MODE` line:
 
@@ -1371,18 +1375,18 @@ os.environ["PREMIUM_SESSION_IDS"] = ",".join(
 
 These are exactly the IDs that the old `startswith("premium_")` rule treated as premium in the existing tests.
 
-- [ ] **Step 6: Run the backend tests**
+- [x] **Step 6: Run the backend tests**
 
 Run: `uv run pytest -q`
 Expected: 82 passed.
 
-- [ ] **Step 7: Remove the client-side Premium toggle**
+- [x] **Step 7: Remove the client-side Premium toggle**
 
 In `frontend/components/layout/StatusBar.tsx`:
 1. Delete the `isPremium` state, the `useEffect` that reads `glorypicks_session_id`, the `toggleDemoMode` function, and the whole `<Button ... onClick={toggleDemoMode}>...</Button>` element.
 2. Remove imports that are now unused (`useState`, `useEffect`, `Button`, `Sparkles`, `User`).
 
-- [ ] **Step 8: Read tier from the server on the dashboard**
+- [x] **Step 8: Read tier from the server on the dashboard**
 
 In `frontend/app/page.tsx`, add `import { getTierLimits } from '@/lib/journalApi';` and replace the effect at lines 326–330 with:
 
@@ -1404,12 +1408,12 @@ In `frontend/app/page.tsx`, add `import { getTierLimits } from '@/lib/journalApi
 
 If `getSessionId` is no longer used in `page.tsx`, remove its import.
 
-- [ ] **Step 9: Frontend checks**
+- [x] **Step 9: Frontend checks**
 
 Run: `pnpm lint && pnpm typecheck && pnpm test`
 Expected: all pass.
 
-- [ ] **Step 10: Commit**
+- [x] **Step 10: Commit**
 
 ```bash
 git add backend/app backend/tests frontend/components/layout/StatusBar.tsx frontend/app/page.tsx
@@ -1431,7 +1435,7 @@ Run this from the repository root.
 **Interfaces:**
 - Produces: `app.middleware.rate_limit.limiter`, `rate_limit_exceeded_handler`, and the settings `RATE_LIMIT_DEFAULT` and `RATE_LIMIT_SIGNAL`.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 Create `backend/tests/test_security_controls.py`:
 
@@ -1500,12 +1504,12 @@ def test_request_size_middleware_handles_malformed_and_large_bodies() -> None:
     assert asyncio.run(_status_for([(b"content-length", b"5")])) == 200
 ```
 
-- [ ] **Step 2: Run them to make sure they fail**
+- [x] **Step 2: Run them to make sure they fail**
 
 Run: `uv run pytest tests/test_security_controls.py -v`
 Expected: 3 FAIL. The rate-limit test gets `[200, 200, 200]`. The WebSocket test raises no disconnect. The malformed-length case raises `ValueError` instead of returning 400.
 
-- [ ] **Step 3: Settings**
+- [x] **Step 3: Settings**
 
 In `backend/app/config.py`, after `CACHE_TTL_SECONDS`, add:
 
@@ -1515,7 +1519,7 @@ In `backend/app/config.py`, after `CACHE_TTL_SECONDS`, add:
     RATE_LIMIT_SIGNAL: str = "30/minute"
 ```
 
-- [ ] **Step 4: Shared limiter**
+- [x] **Step 4: Shared limiter**
 
 Create `backend/app/middleware/rate_limit.py`:
 
@@ -1550,7 +1554,7 @@ async def rate_limit_exceeded_handler(request: Request, exc: Exception) -> JSONR
     )
 ```
 
-- [ ] **Step 5: Wire it into the app**
+- [x] **Step 5: Wire it into the app**
 
 In `backend/app/main.py`:
 1. Delete the `limiter = Limiter(...)` line, the slowapi imports, the `cast` import and the existing `app.add_exception_handler(RateLimitExceeded, ...)` block.
@@ -1571,7 +1575,9 @@ app.add_middleware(SlowAPIMiddleware)
 app.add_exception_handler(RateLimitExceeded, rate_limit_exceeded_handler)
 ```
 
-- [ ] **Step 6: Apply the stricter limit to signal routes and exempt health**
+> **Deviation (2026-11-28):** this FastAPI version wraps included routers in `_IncludedRouter`, so slowapi's `SlowAPIMiddleware` cannot resolve the endpoint and skips every default-limit check. A live probe of 130 `/data` requests returned no 429. `DefaultRateLimitMiddleware` in `app/middleware/rate_limit.py` now checks the shared limit directly under a stable target name, skips `/health`, and reuses the same 429 response. A regression test sends 121 `/data` requests. `@limiter.exempt` on `/health` needs a targeted `# type: ignore[untyped-decorator]` because slowapi ships no decorator types.
+
+- [x] **Step 6: Apply the stricter limit to signal routes and exempt health**
 
 In `backend/app/routers/signal.py`, add `from fastapi import Request` (merge it into the existing fastapi import) and `from app.middleware.rate_limit import limiter, signal_limit`. Decorate both routes and add a `request: Request` first parameter, which slowapi requires:
 
@@ -1597,7 +1603,7 @@ async def get_ict_analysis(
 
 In `backend/app/routers/health.py`, import `limiter` and add `@limiter.exempt` directly under the `/health` route decorator.
 
-- [ ] **Step 7: Reset limiter state between tests**
+- [x] **Step 7: Reset limiter state between tests**
 
 Append to `backend/tests/conftest.py`:
 
@@ -1615,7 +1621,7 @@ def reset_rate_limits() -> Iterator[None]:
     yield
 ```
 
-- [ ] **Step 8: Reject foreign WebSocket origins**
+- [x] **Step 8: Reject foreign WebSocket origins**
 
 In `backend/app/routers/websocket.py`, at the very start of `websocket_endpoint` (before `requested_symbols = ...`), add:
 
@@ -1628,7 +1634,7 @@ In `backend/app/routers/websocket.py`, at the very start of `websocket_endpoint`
 
 Browsers always send `Origin`. Non-browser clients without one are allowed until Phase B adds token authentication.
 
-- [ ] **Step 9: Handle malformed Content-Length**
+- [x] **Step 9: Handle malformed Content-Length**
 
 In `backend/app/middleware/__init__.py`, replace the body of `RequestSizeLimitMiddleware.dispatch` with:
 
@@ -1656,12 +1662,12 @@ In `backend/app/middleware/__init__.py`, replace the body of `RequestSizeLimitMi
 
 While in that file, delete the `"X-XSS-Protection": "1; mode=block",` header. It is deprecated, and Task 3 removed it from the frontend too.
 
-- [ ] **Step 10: Run tests and static checks**
+- [x] **Step 10: Run tests and static checks**
 
 Run: `uv run pytest -q && uv run ruff format app tests && uv run ruff check app tests && uv run mypy app/`
-Expected: 85 passed, and static checks clean.
+Expected: 85 passed, and static checks clean. Actual on 2026-11-28: 91 passed (87 before this task plus 4 new tests), and all static checks clean.
 
-- [ ] **Step 11: Commit**
+- [x] **Step 11: Commit**
 
 ```bash
 git add app tests
@@ -1682,7 +1688,7 @@ Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
 - Consumes: the backend `source` and `data_sources` fields (Task 6).
 - Produces: `DataSource` type, `dataSourceLabel(source: DataSource): string`, `summarizeDataSources(sources: readonly DataSource[]): DataSource | null`, and the store fields `dataSource` and `setDataSource`.
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 Create `frontend/lib/__tests__/dataSource.test.ts`:
 
@@ -1715,12 +1721,12 @@ describe('summarizeDataSources', () => {
 });
 ```
 
-- [ ] **Step 2: Run it to make sure it fails**
+- [x] **Step 2: Run it to make sure it fails**
 
 Run: `pnpm test`
 Expected: FAIL with `Failed to resolve import "@/lib/dataSource"`.
 
-- [ ] **Step 3: Add the type**
+- [x] **Step 3: Add the type**
 
 In `frontend/types/index.ts`, after the `MiniSignal` type, add:
 
@@ -1730,7 +1736,7 @@ export type DataSource = 'finnhub' | 'alphavantage' | 'binance' | 'demo';
 
 In `ICTMapResponse`, after `updated_at: string;`, add `source: DataSource;`. In `Signal`, add `data_sources?: Partial<Record<Interval, DataSource>>;`.
 
-- [ ] **Step 4: Implement the helpers**
+- [x] **Step 4: Implement the helpers**
 
 Create `frontend/lib/dataSource.ts`:
 
@@ -1756,12 +1762,12 @@ export function summarizeDataSources(sources: readonly DataSource[]): DataSource
 }
 ```
 
-- [ ] **Step 5: Run the test**
+- [x] **Step 5: Run the test**
 
 Run: `pnpm test`
-Expected: all pass (55 + 5).
+Expected: all pass (55 + 5). Actual on 2026-11-28: 67 passed (62 before this task plus 5 new).
 
-- [ ] **Step 6: Store the source**
+- [x] **Step 6: Store the source**
 
 In `frontend/lib/store.ts`, import `DataSource` with the other types from `@/types`. In the state interface, after `setDataError: (error: string | null) => void;`, add:
 
@@ -1777,7 +1783,7 @@ In the initializer, after `setDataError: (dataError) => set({ dataError }),`, ad
   setDataSource: (dataSource) => set({ dataSource }),
 ```
 
-- [ ] **Step 7: Record it when candles load**
+- [x] **Step 7: Record it when candles load**
 
 In `frontend/app/page.tsx`:
 1. Import `summarizeDataSources` from `@/lib/dataSource` and `DataSource` from `@/types`.
@@ -1787,7 +1793,7 @@ In `frontend/app/page.tsx`:
 5. At the start of the `catch` block, add `setDataSource(null);`.
 6. Add `setDataSource` to that effect's dependency array.
 
-- [ ] **Step 8: Render the badge**
+- [x] **Step 8: Render the badge**
 
 In `frontend/components/layout/StatusBar.tsx`:
 1. Add `dataSource` to the `useStore()` destructuring.
@@ -1815,16 +1821,18 @@ In `frontend/components/layout/StatusBar.tsx`:
         )}
 ```
 
-- [ ] **Step 9: Frontend checks**
+- [x] **Step 9: Frontend checks**
 
 Run: `pnpm lint && pnpm format:check && pnpm typecheck && pnpm test && pnpm build`
 Expected: all pass.
 
-- [ ] **Step 10: Live check**
+- [x] **Step 10: Live check**
 
 Start the backend with `DEMO_MODE=true uv run uvicorn app.main:app --port 8000` and the frontend with `pnpm dev`. Open http://localhost:3000. Expected: the status bar shows a warning-coloured "DEMO DATA" badge, and hovering it shows "Synthetic prices. This is not real market data." Restart the backend with `DEMO_MODE=false` and no API keys, then reload. Expected: an error toast reads "Market data is temporarily unavailable for AAPL." and no badge is shown.
 
-- [ ] **Step 11: Commit**
+> **Result (2026-11-28):** verified in the browser on `http://localhost:3100` (port 3000 is occupied locally by another app), with `localhost:3100` added to the backend's `ALLOWED_ORIGINS` for the check only. With `DEMO_MODE=true` the status bar showed `DEMO DATA` with the exact warning tooltip; with `DEMO_MODE=false` the page showed "Market data is temporarily unavailable for AAPL." and no badge. All other frontend checks passed: lint, format, typecheck, 67 tests, production build.
+
+- [x] **Step 11: Commit**
 
 ```bash
 git add types/index.ts lib/dataSource.ts lib/__tests__/dataSource.test.ts lib/store.ts app/page.tsx components/layout/StatusBar.tsx
@@ -1840,7 +1848,7 @@ Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
 **Files:**
 - Modify: `scripts/verify_glorypicks.ps1`
 
-- [ ] **Step 1: Replace the `$checks` array (lines 4–29)**
+- [x] **Step 1: Replace the `$checks` array (lines 4–29)**
 
 ```powershell
 $frontend = Join-Path $repoRoot "frontend"
@@ -1860,12 +1868,14 @@ $checks = @(
 )
 ```
 
-- [ ] **Step 2: Run it**
+- [x] **Step 2: Run it**
 
 Run: `pwsh scripts/verify_glorypicks.ps1`
 Expected: every row `PASS`, ending with `All GloryPicks verification checks passed.`
 
-- [ ] **Step 3: Commit**
+> **Outcome (2026-11-28):** the first run had 9 PASS and 2 FAIL — both audits were red: `next@16.3.8` had 2 critical RCEs and 1 high DoS (fixed in 16.4.1), and 19 backend advisories were present in `certifi`, `dnspython`, `filelock` and `opentelemetry-api`. After `vet-dependency`, `next` moved to `^16.4.6` and the four backend packages plus their OpenTelemetry siblings were upgraded in the lockfiles. The second run: 11 PASS, ending with the success line. Vetting verdicts: `next` (Vercel, MIT, trusted npm publisher), `certifi` (certifi org, MPL-2.0), `dnspython` (rthalley, ISC), `filelock` (tox org, MIT), `opentelemetry-api` (OpenTelemetry/CNCF, Apache-2.0) — all names and source links matched their official docs, all had recent releases. The script itself now runs the same lint/format/typecheck/test/build checks as CI plus the two audits.
+
+- [x] **Step 3: Commit**
 
 ```bash
 git add scripts/verify_glorypicks.ps1
@@ -1881,11 +1891,11 @@ Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
 **Files:**
 - Modify: `backend/Dockerfile`, `frontend/Dockerfile`, `frontend/next.config.js`, `docker-compose.yml`, `.gitignore`, `backend/.dockerignore`, `frontend/.dockerignore`
 
-- [ ] **Step 1: Stop ignoring `.dockerignore`, and drop bun**
+- [x] **Step 1: Stop ignoring `.dockerignore`, and drop bun**
 
 In `.gitignore`, delete the line `.dockerignore` under `# Docker`. Also delete the line `bun.lockb` and the four comment lines above it (`# Package manager lockfiles (keep one)` through `# pnpm-lock.yaml`).
 
-- [ ] **Step 2: Backend `.dockerignore`**
+- [x] **Step 2: Backend `.dockerignore`**
 
 Replace `backend/.dockerignore` with:
 
@@ -1906,7 +1916,7 @@ tests
 *.log
 ```
 
-- [ ] **Step 3: Frontend `.dockerignore`**
+- [x] **Step 3: Frontend `.dockerignore`**
 
 Replace `frontend/.dockerignore` with:
 
@@ -1922,7 +1932,7 @@ coverage
 *.tsbuildinfo
 ```
 
-- [ ] **Step 4: Backend Dockerfile**
+- [x] **Step 4: Backend Dockerfile**
 
 Replace `backend/Dockerfile` with:
 
@@ -1947,11 +1957,11 @@ HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
 CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--proxy-headers"]
 ```
 
-- [ ] **Step 5: Enable standalone output**
+- [x] **Step 5: Enable standalone output**
 
 In `frontend/next.config.js`, add `output: 'standalone',` as the first property of `nextConfig`.
 
-- [ ] **Step 6: Frontend Dockerfile**
+- [x] **Step 6: Frontend Dockerfile**
 
 Replace `frontend/Dockerfile` with:
 
@@ -1986,7 +1996,7 @@ HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
 CMD ["node", "server.js"]
 ```
 
-- [ ] **Step 7: Compose**
+- [x] **Step 7: Compose**
 
 Replace `docker-compose.yml` with:
 
@@ -2025,7 +2035,7 @@ services:
 
 The healthchecks now live in the Dockerfiles. The obsolete `version:` key and the custom network are removed, because compose's default network is equivalent.
 
-- [ ] **Step 8: Build and run**
+- [x] **Step 8: Build and run**
 
 ```bash
 DEMO_MODE=true docker compose up --build -d
@@ -2034,7 +2044,9 @@ docker compose ps
 
 Expected: after about 40 seconds, both services show `(healthy)`. Run `docker compose exec backend id -u`. Expected: `10001`. Run `docker compose exec frontend id -un`. Expected: `node`. Run `docker compose exec backend ls -a /app`. Expected: no `.env` file. Then run `docker compose down`.
 
-- [ ] **Step 9: Commit**
+> **Verification note (2026-11-28):** Docker is not installed on this machine, so the compose build/run commands could not be executed. Static and local substitutes passed: the compose YAML parses with the expected services and `depends_on: {backend: {condition: service_healthy}}`; `uv sync --locked --no-dev --no-install-project --dry-run` resolves; the frontend build emits `.next/standalone/server.js`, and the standalone server served `GET /` with 200 while the exact Dockerfile healthcheck command exited 0; the backend `/health` served 200 and the exact Dockerfile healthcheck command exited 0. Image build, non-root users and absence of `.env` in the image still need a Docker-enabled environment.
+
+- [x] **Step 9: Commit**
 
 ```bash
 git add .gitignore docker-compose.yml backend/Dockerfile backend/.dockerignore frontend/Dockerfile frontend/.dockerignore frontend/next.config.js
@@ -2051,7 +2063,7 @@ Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
 - Modify: `.github/workflows/backend.yml`, `.github/workflows/frontend.yml`
 - Create: `.github/workflows/codeql.yml`, `renovate.json`
 
-- [ ] **Step 1: Backend workflow**
+- [x] **Step 1: Backend workflow**
 
 Replace `.github/workflows/backend.yml` with:
 
@@ -2099,7 +2111,7 @@ jobs:
       - run: docker build -t glorypicks-backend:ci backend
 ```
 
-- [ ] **Step 2: Frontend workflow**
+- [x] **Step 2: Frontend workflow**
 
 Replace `.github/workflows/frontend.yml` with:
 
@@ -2154,7 +2166,7 @@ jobs:
       - run: docker build -t glorypicks-frontend:ci frontend
 ```
 
-- [ ] **Step 3: CodeQL**
+- [x] **Step 3: CodeQL**
 
 Create `.github/workflows/codeql.yml`:
 
@@ -2188,7 +2200,7 @@ jobs:
       - uses: github/codeql-action/analyze@v4
 ```
 
-- [ ] **Step 4: Renovate**
+- [x] **Step 4: Renovate**
 
 Create `renovate.json`:
 
@@ -2208,7 +2220,7 @@ Create `renovate.json`:
 
 The owner installs the Renovate GitHub App on `Fchery87/glorypicks` for this to take effect. Also ask the owner to enable secret scanning with push protection in the repository's security settings. These are account actions, not code.
 
-- [ ] **Step 5: Pin actions to commit SHAs**
+- [x] **Step 5: Pin actions to commit SHAs**
 
 Install pinact (https://github.com/suzuki-shunsuke/pinact), then run from the repository root:
 
@@ -2218,7 +2230,9 @@ pinact run -u
 
 Expected: each `uses: owner/action@vN` becomes `uses: owner/action@<40-char sha> # vN.x.y`, at the latest release. Check with `grep -n "uses:" .github/workflows/*.yml`. Every line should contain a 40-character SHA.
 
-- [ ] **Step 6: Commit and push**
+> **Outcome (2026-11-28):** `pinact` v5.0.2 was vetted first (official repo `suzuki-shunsuke/pinact`, MIT, signed releases with checksums/SBOM, recent release) and installed with `go install github.com/suzuki-shunsuke/pinact/v5/cmd/pinact@v5.0.2`. `pinact run -u` pinned all 10 `uses:` lines to 40-character SHAs with version comments (checkout v7.0.1, setup-uv v10.4.0, pnpm/action-setup v6.1.1, setup-node v7.1.0, codeql-action v4.39.5); `pinact run --check` exited 0.
+
+- [x] **Step 6: Commit and push**
 
 ```bash
 git add .github renovate.json
@@ -2230,6 +2244,8 @@ git push
 
 Expected: on the PR, Backend CI, Frontend CI and CodeQL all pass. If a job fails, read its log with `gh run view --log-failed` and fix the cause in this task.
 
+> **Verification note (2026-11-28):** all three workflow files and `renovate.json` parse correctly. The exact backend CI commands were run locally with `DEMO_MODE=true` and no provider keys: Ruff, format check, `mypy app` (without `--ignore-missing-imports`), 95 pytest tests and `pip-audit` all passed. Frontend commands were already verified in Task 10. The workflows only trigger on `main` pushes and pull requests, so pushing this feature branch cannot start them; actual GitHub job results remain to be seen on the PR. Owner account actions are still pending: install the Renovate GitHub App on `Fchery87/glorypicks` and enable secret scanning with push protection.
+
 ---
 
 ### Task 13: Repository hygiene and truthful docs (A13)
@@ -2239,15 +2255,15 @@ Expected: on the PR, Backend CI, Frontend CI and CodeQL all pass. If a job fails
 - Modify: `README.md`, `AGENTS.md`, `.env.example`
 - Delete or move: listed below
 
-- [ ] **Step 1: Confirm the license with the owner**
+- [x] **Step 1: Confirm the license with the owner**
 
 README claims MIT. Ask the owner: "Confirm MIT, with copyright holder Frantz Chery?" Continue only after a yes. If the owner names another license, use that license's standard text instead.
 
-- [ ] **Step 2: Add LICENSE**
+- [x] **Step 2: Add LICENSE**
 
 Create `LICENSE` with the standard MIT text and `Copyright (c) 2026 Frantz Chery`.
 
-- [ ] **Step 3: Delete dead files**
+- [x] **Step 3: Delete dead files**
 
 First confirm that nothing imports them. Run `grep -rn "__init___fixed\|test_phase1_enhancements\|quick_test\|test_backend" --include=*.py --include=*.md --include=*.ps1 --include=*.sh .`. Expected: no references other than the files themselves. Then:
 
@@ -2255,7 +2271,7 @@ First confirm that nothing imports them. Run `grep -rn "__init___fixed\|test_pha
 git rm backend/app/engine/__init___fixed.py backend/test_phase1_enhancements.py quick_test.py test_backend.py start-bun.ps1 backend.env.example frontend.env.example backend/.env.example.backend
 ```
 
-- [ ] **Step 4: Archive status documents**
+- [x] **Step 4: Archive status documents**
 
 ```bash
 mkdir -p docs/archive
@@ -2264,7 +2280,7 @@ git mv STATUS.md progress.md SECURITY_FIXES_SUMMARY.md SECURITY_FINAL_REPORT.md 
 
 Keep `README.md`, `AGENTS.md`, `SECURITY.md` and `QUICKSTART.md` at the root. Ask the owner whether the tracked `GloryPicks_planning_scaffold/` folder should move to `docs/archive/`, and do it only on a yes.
 
-- [ ] **Step 5: Fix README claims**
+- [x] **Step 5: Fix README claims**
 
 In `README.md`:
 1. Replace the line beginning `A production-ready, real-time` with: `A real-time multi-asset trading signals dashboard implementing ICT (Inner Circle Trading) concepts (Breaker Blocks, Fair Value Gaps, Market Maker Model phases, BOS/MSS) for stocks, crypto, forex and indices. **Status: pre-release.**`
@@ -2278,7 +2294,7 @@ In `README.md`:
 9. Change the badge URL `https://github.com/yourusername/glorypicks` to `https://github.com/Fchery87/glorypicks`.
 10. Change `*Last Updated: February 2026*` to `*Last Updated: October 2026*`.
 
-- [ ] **Step 6: Fix AGENTS.md**
+- [x] **Step 6: Fix AGENTS.md**
 
 In `AGENTS.md`:
 - Replace every `bun dev` with `pnpm dev`, `bun install` with `pnpm install`, and `bun test  # or npm test` with `pnpm test`.
@@ -2289,7 +2305,7 @@ In `AGENTS.md`:
 - Under Backend `.env`, add `DEMO_MODE=false  # true = deterministic synthetic data, never in production`.
 - Update `*Last Updated:*` to `October 2026`.
 
-- [ ] **Step 7: Root env example**
+- [x] **Step 7: Root env example**
 
 Append to `.env.example`:
 
@@ -2298,10 +2314,12 @@ Append to `.env.example`:
 DEMO_MODE=false
 ```
 
-- [ ] **Step 8: Verify and commit**
+- [x] **Step 8: Verify and commit**
 
 Run: `pwsh scripts/verify_glorypicks.ps1`
 Expected: all PASS.
+
+> **Outcome (2026-11-28):** the owner confirmed MIT with copyright holder Frantz Chery and approved moving the tracked scaffold folder. The status documents listed in Step 4 had already been deleted by the earlier cleanup, so `docs/archive/` holds only `GloryPicks_planning_scaffold/`. Seven existing dead files were removed; `backend/app/engine/__init___fixed.py` was already gone. README and AGENTS.md had been partly modernized already, so only the remaining stale claims were fixed (license, demo fallback, rate-limit status, Bun scripts, Docker/verify-script section, explicit uvicorn port). `pwsh scripts/verify_glorypicks.ps1` finished 11/11 PASS; backend tests now number 91 because four tests lived in the deleted `backend/test_phase1_enhancements.py`.
 
 ```bash
 git add -A LICENSE README.md AGENTS.md .env.example docs/archive

@@ -6,6 +6,7 @@ const isDev = process.env.NODE_ENV !== 'production';
 const scriptSrc = ["'self'", "'unsafe-inline'", ...(isDev ? ["'unsafe-eval'"] : [])];
 
 const nextConfig = {
+  output: 'standalone',
   reactStrictMode: true,
   env: {
     NEXT_PUBLIC_API_URL: apiUrl,

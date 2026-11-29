@@ -4,7 +4,11 @@ Each test gets an empty database. Session ids used by existing tests are
 registered so the signed-session check still recognizes them.
 """
 
+import os
 from collections.abc import Iterator
+
+# Settings are read when app.config is first imported, so set the environment first.
+os.environ["DEMO_MODE"] = "true"
 
 import pytest
 from fastapi.testclient import TestClient
@@ -12,7 +16,6 @@ from fastapi.testclient import TestClient
 from app.auth import issue_token
 from app.db import Database, set_database
 from app.main import app
-
 
 KNOWN_TEST_SESSIONS = (
     "one",
@@ -49,3 +52,12 @@ def isolated_database() -> Iterator[None]:
 def client() -> Iterator[TestClient]:
     with TestClient(app) as test_client:
         yield test_client
+
+
+@pytest.fixture(autouse=True)
+def reset_rate_limits() -> Iterator[None]:
+    """Each test starts with an empty rate-limit window."""
+    from app.middleware.rate_limit import limiter
+
+    limiter.reset()
+    yield

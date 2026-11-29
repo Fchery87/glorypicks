@@ -7,6 +7,7 @@ from fastapi import APIRouter
 
 from app.adapters import AlphaVantageAdapter, BinanceAdapter, FinnhubAdapter
 from app.config import settings
+from app.middleware.rate_limit import limiter
 from app.models import HealthResponse, ProviderStatus
 
 router = APIRouter()
@@ -73,6 +74,7 @@ async def get_provider_statuses() -> list[ProviderStatus]:
 
 
 @router.get("/health", response_model=HealthResponse)
+@limiter.exempt  # type: ignore[untyped-decorator]  # slowapi ships no decorator types
 async def health_check() -> Any:
     """
     Health check endpoint.

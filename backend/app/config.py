@@ -14,6 +14,9 @@ class Settings(BaseSettings):
     PROVIDER_PRIORITY: str = "finnhub,alphavantage,binance"
     DEFAULT_PROVIDER: str = "finnhub"
 
+    # Serve deterministic synthetic data for every symbol. Never enable in production.
+    DEMO_MODE: bool = False
+
     # CORS Settings - FIXED: Changed from List[str] to str to avoid JSON parsing error
     ALLOWED_ORIGINS: str = "http://localhost:3000,http://localhost:3001"
 
@@ -25,6 +28,10 @@ class Settings(BaseSettings):
     # Cache Settings
     CACHE_ENABLED: bool = True
     CACHE_TTL_SECONDS: int = 300
+
+    # Rate limits (slowapi syntax)
+    RATE_LIMIT_DEFAULT: str = "120/minute"
+    RATE_LIMIT_SIGNAL: str = "30/minute"
 
     # Persistence. SQLite is the local store. Session tokens are signed with this secret.
     DATABASE_PATH: str = "data/glorypicks.db"

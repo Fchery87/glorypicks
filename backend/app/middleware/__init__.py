@@ -19,7 +19,6 @@ class SecurityHeadersMiddleware(BaseHTTPMiddleware):
         headers = {
             "X-Content-Type-Options": "nosniff",
             "X-Frame-Options": "DENY",
-            "X-XSS-Protection": "1; mode=block",
             "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
             "Referrer-Policy": "strict-origin-when-cross-origin",
             "Permissions-Policy": "geolocation=(), microphone=(), camera=()",
@@ -40,13 +39,21 @@ class RequestSizeLimitMiddleware(BaseHTTPMiddleware):
 
     async def dispatch(self, request: Request, call_next: RequestResponseEndpoint) -> Response:
         content_length = request.headers.get("content-length")
-
-        if content_length and int(content_length) > self.max_size:
-            logger.warning(f"Request size limit exceeded: {content_length} bytes")
-            return Response(
-                status_code=413,
-                content='{"error": "Request entity too large"}',
-                media_type="application/json",
-            )
+        if content_length is not None:
+            try:
+                declared_size = int(content_length)
+            except ValueError:
+                return Response(
+                    status_code=400,
+                    content='{"error": "Invalid Content-Length"}',
+                    media_type="application/json",
+                )
+            if declared_size > self.max_size:
+                logger.warning(f"Request size limit exceeded: {declared_size} bytes")
+                return Response(
+                    status_code=413,
+                    content='{"error": "Request entity too large"}',
+                    media_type="application/json",
+                )
 
         return await call_next(request)

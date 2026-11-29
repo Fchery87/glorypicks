@@ -1,7 +1,7 @@
 # GloryPicks - Professional Trading Signals Dashboard
 
 [![Version](https://img.shields.io/badge/version-1.0.0-blue.svg)](https://github.com/Fchery87/glorypicks)
-[![License](https://img.shields.io/badge/license-not%20yet%20chosen-lightgrey.svg)](#-license)
+[![License](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 [![FastAPI](https://img.shields.io/badge/FastAPI-009688?style=flat&logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com)
 [![Next.js](https://img.shields.io/badge/Next.js-000000?style=flat&logo=next.js&logoColor=white)](https://nextjs.org)
 
@@ -26,7 +26,7 @@ A real-time trading dashboard for studying ICT-style setups. A Buy or Sell is sh
 - Charts, watchlists, price alerts, and a trade journal.
 - Signed browser sessions. The first response returns `X-Session-Token`, and later requests send it.
 - Premium journal access is a server-side grant. Choosing a session name does not grant it.
-- Demo market data is used when no provider key is configured.
+- Demo market data is served only when `DEMO_MODE=true`, and the dashboard labels it as such.
 
 ### Professional UI/UX
 - **Institutional-grade design** - Clean, precise, confidence-inspiring interface
@@ -38,7 +38,7 @@ A real-time trading dashboard for studying ICT-style setups. A Buy or Sell is sh
 
 ### Technical Features
 - **Local setup** with Docker Compose, or with uv and pnpm.
-- **Market data:** Finnhub, Alpha Vantage, and Binance when keys are configured. Demo candles are used when they are not.
+- **Provider failover** (Finnhub + Alpha Vantage for stocks/forex, Binance for crypto). Every response reports its data source; set `DEMO_MODE=true` for synthetic data during local development.
 - **Caching system** for optimized performance
 - **Type-safe** - Full TypeScript on frontend, Python type hints on backend
 - **Real-time WebSocket** connections with auto-reconnection
@@ -53,7 +53,7 @@ A real-time trading dashboard for studying ICT-style setups. A Buy or Sell is sh
 - **Docker** and **Docker Compose** (recommended)
 - **Node.js 24+** and **pnpm** for the frontend
 - **Python 3.12** and **uv** for the backend
-- Provider API keys are optional. Without them, signal requests use demo candles.
+- Provider API keys are optional. Without them, data requests return `503 provider_unavailable` unless `DEMO_MODE=true` for local development.
 
 ### Option 1: Docker Compose
 
@@ -76,7 +76,7 @@ docker compose up --build
 cd backend
 uv sync
 cp .env.example .env
-uv run uvicorn app.main:app --reload
+uv run uvicorn app.main:app --reload --port 8000
 ```
 
 The backend is available at http://localhost:8000.
@@ -89,7 +89,7 @@ cp .env.example .env.local
 pnpm dev
 ```
 
-The frontend is available at http://localhost:3000. Provider keys in `backend/.env` are optional. Without them, signal requests use demo candles.
+The frontend is available at http://localhost:3000. Provider keys in `backend/.env` are optional; without them, data requests return `503 provider_unavailable` unless `DEMO_MODE=true`.
 
 ---
 
@@ -150,12 +150,12 @@ Accents:       #E8E4DD (primary), #4ADE80 (bullish), #FB7185 (bearish)
 
 ## 📊 Performance Targets
 
-| Metric | Target | Status |
-|--------|--------|--------|
-| Signal callout latency | Not measured in this repository | — |
-| WebSocket latency | Not measured in this repository | — |
-| Timeframe switching | Not measured in this repository | — |
-| Signal callout | Buy or Sell only when bias, confirmation, and trade plan agree | Enforced in the engine |
+| Metric | Target | Measured |
+|--------|--------|----------|
+| Signal callout latency | Not measured in this repository | Not yet measured |
+| WebSocket latency | Not measured in this repository | Not yet measured |
+| Timeframe switching | Not measured in this repository | Not yet measured |
+| Signal callout | Buy or Sell only when bias, confirmation, and trade plan agree (enforced in the engine) | Not yet measured |
 
 ---
 
@@ -271,7 +271,7 @@ curl http://localhost:8000/health
 - Server-signed session tokens; premium is granted server-side
 - No PII in logs
 
-Rate limiting is configured in `backend/app/middleware/rate_limit.py` but is not yet applied to routes (Phase A requirement A8).
+Rate limiting is applied in `backend/app/middleware/rate_limit.py`: 120/min default, 30/min on signal routes.
 
 ---
 
@@ -328,7 +328,7 @@ Old status reports, migration summaries, and the original planning scaffold were
 
 ## 📄 License
 
-No license file has been added yet. Do not assume the source is licensed for reuse.
+MIT. See [`LICENSE`](LICENSE).
 
 ---
 

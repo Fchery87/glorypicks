@@ -12,6 +12,7 @@ import type {
   Alert,
   UserPreferences,
   ICTMapResponse,
+  DataSource,
 } from '@/types';
 export type { Alert, AlertType, SoundName, AlertTriggered, AlertStats } from '@/types';
 
@@ -350,6 +351,10 @@ interface AppState {
   setDataError: (error: string | null) => void;
   setSignalError: (error: string | null) => void;
 
+  // Provenance of the candles currently on screen
+  dataSource: DataSource | null;
+  setDataSource: (source: DataSource | null) => void;
+
   // WebSocket connection status
   wsConnected: boolean;
   setWsConnected: (connected: boolean) => void;
@@ -551,6 +556,10 @@ export const useStore = create<AppState>((set) => ({
   signalError: null,
   setDataError: (dataError) => set({ dataError }),
   setSignalError: (signalError) => set({ signalError }),
+
+  // Provenance of the candles currently on screen
+  dataSource: null,
+  setDataSource: (dataSource) => set({ dataSource }),
 
   // WebSocket connection status
   wsConnected: false,

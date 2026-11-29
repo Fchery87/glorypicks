@@ -4,7 +4,7 @@ import asyncio
 from datetime import datetime, timedelta
 from typing import Any
 
-from app.models import Candle, Interval, SignalResponse
+from app.models import CandleFetch, Interval, SignalResponse
 from app.utils.time import utc_now
 
 
@@ -20,24 +20,24 @@ class CacheManager:
         """
         self.ttl_seconds = ttl_seconds
 
-        # Cache structure: {symbol: {interval: (candles, timestamp)}}
-        self._candle_cache: dict[str, dict[Interval, tuple[list[Candle], datetime]]] = {}
+        # Cache structure: {symbol: {interval: (fetch, timestamp)}}
+        self._candle_cache: dict[str, dict[Interval, tuple[CandleFetch, datetime]]] = {}
 
         # Signal cache: {symbol: (signal, timestamp)}
         self._signal_cache: dict[str, tuple[SignalResponse, datetime]] = {}
 
         self._lock = asyncio.Lock()
 
-    async def get_candles(self, symbol: str, interval: Interval) -> list[Candle] | None:
+    async def get_candles(self, symbol: str, interval: Interval) -> CandleFetch | None:
         """
-        Retrieve cached candles if not expired.
+        Retrieve cached candles and their source if not expired.
 
         Args:
             symbol: Trading symbol
             interval: Timeframe interval
 
         Returns:
-            List of candles if cached and fresh, None otherwise
+            CandleFetch if cached and fresh, None otherwise
         """
         async with self._lock:
             if symbol not in self._candle_cache:
@@ -46,7 +46,7 @@ class CacheManager:
             if interval not in self._candle_cache[symbol]:
                 return None
 
-            candles, timestamp = self._candle_cache[symbol][interval]
+            fetch, timestamp = self._candle_cache[symbol][interval]
 
             # Check if expired
             if utc_now() - timestamp > timedelta(seconds=self.ttl_seconds):
@@ -56,22 +56,22 @@ class CacheManager:
                     del self._candle_cache[symbol]
                 return None
 
-            return candles
+            return fetch
 
-    async def set_candles(self, symbol: str, interval: Interval, candles: list[Candle]) -> Any:
+    async def set_candles(self, symbol: str, interval: Interval, fetch: CandleFetch) -> Any:
         """
-        Cache candles for a symbol and interval.
+        Cache candles and their source for a symbol and interval.
 
         Args:
             symbol: Trading symbol
             interval: Timeframe interval
-            candles: List of candles to cache
+            fetch: Candles and the provider that produced them
         """
         async with self._lock:
             if symbol not in self._candle_cache:
                 self._candle_cache[symbol] = {}
 
-            self._candle_cache[symbol][interval] = (candles, utc_now())
+            self._candle_cache[symbol][interval] = (fetch, utc_now())
 
     async def get_signal(self, symbol: str) -> SignalResponse | None:
         """
