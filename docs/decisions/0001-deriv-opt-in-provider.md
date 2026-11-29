@@ -1,6 +1,6 @@
 # 0001: Deriv as an opt-in provider with DEMO_MODE-gated synthetic data
 
-Status: proposed
+Status: accepted
 Date: 2026-11-28
 
 ## Context
@@ -29,3 +29,5 @@ Easier: Deriv can be trialled without changing default behaviour; existing provi
 Harder: the symbol map must classify symbols before either history or streaming selection; cached Deriv data must be invalidated when Deriv is disabled; two new source labels need frontend rendering in a follow-up; volume-dependent engine checks must treat Deriv's zero volume as unavailable.
 
 Watch for: Deriv's revocable licence and the unresolved legacy-versus-new endpoint choice. Enabling the flag should wait for confirmation from Deriv support; the adapter can be built beforehand.
+
+All seven implementation tickets landed on `feat/deriv-config-and-symbol-map` on 2026-11-28 and the combined gate passed. The owner approved integration of the finished lanes.
