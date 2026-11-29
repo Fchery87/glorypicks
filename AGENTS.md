@@ -49,8 +49,8 @@ Backend, run from `backend/`:
 | Run locally | `uv run uvicorn app.main:app --reload` (port 8000; docs at `/docs`) |
 | Test (all) | `uv run --locked pytest tests/ -v --tb=short` |
 | Test (one file) | `uv run pytest tests/test_api.py -v` |
-| Lint | `uv run --locked ruff check app/` |
-| Format | `uv run ruff format app/` (CI checks with `ruff format --check app/`) |
+| Lint | `uv run --locked ruff check app tests` |
+| Format | `uv run ruff format app tests` (CI checks with `ruff format --check app tests`) |
 | Type check | `uv run --locked mypy app/ --ignore-missing-imports` |
 | Build | none; the backend runs from source |
 
@@ -130,5 +130,5 @@ Never do these without a human's explicit yes:
 
 Short rules learned the hard way. Newest last. Format: "Do X when Y, because Z. (date)". Fold duplicates; promote repeat lessons into Conventions.
 
-- Run Ruff, mypy, ESLint and Prettier before calling work done, not just the tests, because a green local test run once hid a red CI gate. (2026-10-04)
+- Run Ruff, mypy, ESLint and Prettier before calling work done, not just the tests, because a green local test run once hid a red CI gate. Run Ruff over `app tests`, not just `app/`, because CI checks both and a test-only lint/format error blocked the gate. (2026-10-04, updated 2026-11-29)
 - Re-run every command in this file after any change and record the date and result in Commands, because an unrun command list is a trap. (2026-11-28)
