@@ -302,7 +302,18 @@ class DerivWebSocketClient:
             logger.warning("Ignoring Deriv tick message without a tick payload")
             return
         deriv_symbol = tick.get("symbol")
-        gp_symbol = reverse_map_symbol(str(deriv_symbol)) if deriv_symbol else None
+        # Prefer the symbol form this client actually subscribed with, so
+        # aliases such as EUR/USD keep working; fall back to the canonical map.
+        gp_symbol = next(
+            (
+                subscribed
+                for subscribed in self._subscribers
+                if deriv_symbol and deriv_symbols.map_symbol(subscribed) == deriv_symbol
+            ),
+            None,
+        )
+        if gp_symbol is None and deriv_symbol:
+            gp_symbol = reverse_map_symbol(str(deriv_symbol))
         if gp_symbol is None:
             logger.warning("Ignoring unmapped Deriv tick symbol: %s", deriv_symbol)
             return

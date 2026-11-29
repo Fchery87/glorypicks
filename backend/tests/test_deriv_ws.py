@@ -7,7 +7,7 @@ from typing import Any
 
 import pytest
 
-from app.adapters.deriv_ws import DerivWebSocketClient, DerivWebSocketManager
+from app.adapters.deriv_ws import DerivWebSocketClient, DerivWebSocketManager, reverse_map_symbol
 
 SocketFactory = Callable[[], Awaitable["FakeSocket"]]
 Responder = Callable[[dict[str, Any]], dict[str, Any] | None]
@@ -74,6 +74,11 @@ def accepting_responder(subscription_ids: dict[str, str]) -> Responder:
         return None
 
     return respond
+
+
+def test_reverse_map_uses_the_catalog_symbol_for_aliases() -> None:
+    assert reverse_map_symbol("frxEURUSD") == "EURUSD"
+    assert reverse_map_symbol("cryBTCUSD") == "BTCUSD"
 
 
 async def noop_callback(message: dict[str, Any]) -> None:

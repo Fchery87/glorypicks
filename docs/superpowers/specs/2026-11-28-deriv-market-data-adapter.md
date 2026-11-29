@@ -96,6 +96,6 @@ No frontend seam. No live Deriv endpoint is contacted by tests.
 
 ## Open questions
 
-- Do the remaining watchlist symbols have Deriv equivalents with adequate history depth? — **owner**, verified against `active_symbols`. `frxEURUSD` and `R_100` were confirmed live on 2026-11-29.
-- Does clause 2.1's "derived content" reach computed signals and journal entries? — **owner**; low practical risk for private use, not answered by the terms.
-- Long-term commercial support of the new public endpoint — **owner, with Deriv support**. Not needed for personal use; the endpoint is live-verified and is now the default.
+- Watchlist coverage — **closed 2026-11-29**. Five catalog symbols have live equivalents (`EURUSD`, `GBPUSD`, `USDJPY`, `BTCUSD`, `ETHUSD`) plus `VOL100`; stocks, ETFs and `SOLUSD` do not. All six mapped symbols returned live M15 candles.
+- Clause 2.1 "derived content" — **closed by owner decision 2026-11-29**. Risk accepted for personal use; signal persistence stays unchanged. Revisit before any public or commercial use.
+- Long-term support of the public endpoint — **accepted risk**. It is the documented current API and is live-verified; `DERIV_WS_URL` can override it if Deriv changes course.

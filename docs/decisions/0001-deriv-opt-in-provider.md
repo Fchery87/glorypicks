@@ -30,4 +30,10 @@ Harder: the symbol map must classify symbols before either history or streaming 
 
 Watch for: Deriv's revocable licence. The endpoint choice is settled for personal use — the new public endpoint is live-verified and is the default, while the legacy v3 host is unreachable from this network. Long-term commercial support should still be confirmed with Deriv support before any public exposure.
 
-All seven implementation tickets landed on `feat/deriv-config-and-symbol-map` on 2026-11-28, the combined gate passed, and PR #5 was merged into `feat/phase-a-demo-mode` on 2026-11-29. The two new source labels are now rendered by the frontend, and the first subscription-ack tick is delivered to subscribers.
+All seven implementation tickets landed on `feat/deriv-config-and-symbol-map` on 2026-11-28, the combined gate passed, and PR #5 was merged into `feat/phase-a-demo-mode` on 2026-11-29. The two new source labels are now rendered by the frontend, the first subscription-ack tick is delivered to subscribers, and PR #9 closed the live-verification follow-ups on 2026-11-29.
+
+Open items closed on 2026-11-29:
+
+- Watchlist coverage: five catalog symbols (`EURUSD`, `GBPUSD`, `USDJPY`, `BTCUSD`, `ETHUSD`) plus `VOL100` were confirmed against live `active_symbols` and returned live M15 candles. Stocks, US ETFs and `SOLUSD` are not offered by this Deriv API and fail closed.
+- Clause 2.1 "derived content": Deriv's terms do not say whether computed signals count as prohibited stored content. The owner accepted the risk for private use and chose to keep signal persistence unchanged. Revisit before any public or commercial use.
+- Endpoint longevity: the public endpoint is the documented current API and is live-verified; `DERIV_WS_URL` can override it. Accepted as a risk for personal use.

@@ -86,11 +86,19 @@ The new public endpoint was reachable from this host; the legacy `ws.derivws.com
 2. Use it primarily for live streaming and 24/7 synthetic-index candles; keep the existing providers for deeper history and failover.
 3. Label every response with its `source`; keep synthetic candles clearly marked as synthetic.
 4. Keep Deriv candle retention inside the 24-hour cache unless written permission says otherwise; do not make it the sole store of history you care about.
-5. Use the new public WebSocket endpoint as the default. It is live-verified here; the legacy v3 host is blocked from this network. Long-term commercial support of the new endpoint is still worth confirming with `api-support@deriv.com`.
+5. Use the new public WebSocket endpoint as the default. It is live-verified here; the legacy v3 host is blocked from this network.
 
-## Open questions
+## Watchlist coverage (verified 2026-11-29)
 
-- Do the remaining symbols in the owner's watchlist have Deriv equivalents with sufficient history depth? (The two seeded symbols are confirmed.)
-- Does "derived content" in clause 2.1 extend to computed signals and journal entries? (Low practical risk for personal use; unanswered by the terms.)
+Against the live 95-symbol `active_symbols` list:
+
+- Covered: `EURUSD` → `frxEURUSD`, `GBPUSD` → `frxGBPUSD`, `USDJPY` → `frxUSDJPY`, `BTCUSD` → `cryBTCUSD`, `ETHUSD` → `cryETHUSD`, plus the synthetic `VOL100` → `R_100`. Live M15 candles were returned for all six.
+- Not offered by this API: the eight stock/ETF symbols in the catalog (AAPL, MSFT, NVDA, TSLA, AMZN, GOOGL, SPY, QQQ) and `SOLUSD`. Deriv's US equities are on other platforms, not this WebSocket.
+- The map accepts both catalog form (`EURUSD`) and separator aliases (`EUR/USD`, `BTC-USD`); reverse mapping reports the catalog form.
+
+## Open items closed
+
+- **Endpoint:** the new public endpoint is the documented current API and is live-verified. `DERIV_WS_URL` overrides it if Deriv changes course. Long-term commercial support is accepted as a risk for personal use; confirm with `api-support@deriv.com` before any public exposure.
+- **Clause 2.1 "derived content":** unresolved by Deriv's terms and not answered by support. The owner accepted the risk for private use and chose to keep signal persistence unchanged. Revisit before any public or commercial use.
 
 This is technical research, not legal advice. The licence clauses are the part to get written confirmation on before relying on any free data feed for something important.

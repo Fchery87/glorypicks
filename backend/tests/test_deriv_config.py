@@ -45,9 +45,30 @@ def test_real_symbol_is_classified_as_real() -> None:
     assert deriv_symbols.classify("EUR/USD") == "real"
 
 
+@pytest.mark.parametrize(
+    ("gp_symbol", "deriv_symbol"),
+    [
+        ("EURUSD", "frxEURUSD"),
+        ("EUR/USD", "frxEURUSD"),
+        ("GBPUSD", "frxGBPUSD"),
+        ("GBP/USD", "frxGBPUSD"),
+        ("USDJPY", "frxUSDJPY"),
+        ("USD/JPY", "frxUSDJPY"),
+        ("BTCUSD", "cryBTCUSD"),
+        ("BTC-USD", "cryBTCUSD"),
+        ("ETHUSD", "cryETHUSD"),
+        ("ETH-USD", "cryETHUSD"),
+    ],
+)
+def test_catalog_symbols_map_to_deriv_identifiers(gp_symbol: str, deriv_symbol: str) -> None:
+    assert deriv_symbols.map_symbol(gp_symbol) == deriv_symbol
+    assert deriv_symbols.classify(gp_symbol) == "real"
+
+
 def test_unknown_symbol_is_not_guessed() -> None:
     assert deriv_symbols.map_symbol("AAPL") is None
     assert deriv_symbols.classify("AAPL") is None
+    assert deriv_symbols.map_symbol("SOLUSD") is None
 
 
 def test_classifier_supports_deriv_preferred_symbols(
