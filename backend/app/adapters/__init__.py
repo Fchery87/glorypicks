@@ -1,5 +1,6 @@
 """Adapter initialization and provider management."""
 
+from app.adapters import deriv_symbols
 from app.adapters.alphavantage import AlphaVantageAdapter
 from app.adapters.base import ProviderAdapter
 from app.adapters.binance import BinanceAdapter
@@ -12,4 +13,5 @@ __all__ = [
     "AlphaVantageAdapter",
     "BinanceAdapter",
     "DemoAdapter",
+    "deriv_symbols",
 ]
