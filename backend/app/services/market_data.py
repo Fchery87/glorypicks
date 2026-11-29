@@ -39,27 +39,49 @@ def source_allowed_now(source: DataSource) -> bool:
     """Whether cached data from ``source`` may be served under the current settings.
 
     Deriv is opt-in, so cached Deriv candles and signals must not outlive
-    ``DERIV_ENABLED``. Every other source keeps its existing cache behaviour.
+    ``DERIV_ENABLED``. Synthetic Deriv data is confined to demo mode even when
+    Deriv stays enabled. Every other source keeps its existing cache behaviour.
     """
-    return source not in _DERIV_SOURCES or settings.DERIV_ENABLED
+    if source not in _DERIV_SOURCES:
+        return True
+    if not settings.DERIV_ENABLED:
+        return False
+    return source != "deriv_synthetic" or settings.DEMO_MODE
+
+
+def _deriv_source(symbol: str) -> DataSource | None:
+    """Classify a mapped symbol for Deriv, withholding synthetic outside demo."""
+    kind = deriv_symbols.classify(symbol)
+    if kind is None:
+        return None
+    if kind == "synthetic":
+        return "deriv_synthetic" if settings.DEMO_MODE else None
+    return "deriv"
 
 
 def _deriv_provider(symbol: str) -> tuple[ProviderAdapter, DataSource] | None:
-    """Build the appended Deriv provider when the symbol and app id allow it."""
+    """Build the Deriv provider when the symbol, flags and app id allow it."""
     app_id = settings.DERIV_APP_ID.strip()
     if not settings.DERIV_ENABLED or not app_id:
         return None
-    if deriv_symbols.map_symbol(symbol) is None:
+    source = _deriv_source(symbol)
+    if source is None:
         return None
-    source: DataSource = (
-        "deriv_synthetic" if deriv_symbols.classify(symbol) == "synthetic" else "deriv"
-    )
     return DerivAdapter(app_id, ws_url=settings.DERIV_WS_URL), source
 
 
 def provider_chain(symbol: str) -> list[tuple[ProviderAdapter, DataSource]]:
-    """Providers to try, in order. Demo data is used only in demo mode."""
+    """Providers to try, in order. Demo data is used only in demo mode.
+
+    In demo mode only explicitly mapped synthetic symbols may use Deriv; every
+    other symbol keeps the deterministic DemoAdapter. Outside demo mode Deriv
+    is appended after the configured providers, never for synthetic symbols.
+    """
     if settings.DEMO_MODE:
+        if deriv_symbols.classify(symbol) == "synthetic":
+            deriv = _deriv_provider(symbol)
+            if deriv is not None:
+                return [deriv]
         return [(DemoAdapter(), "demo")]
 
     chain: list[tuple[ProviderAdapter, DataSource]] = []
