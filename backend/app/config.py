@@ -29,6 +29,10 @@ class Settings(BaseSettings):
     CACHE_ENABLED: bool = True
     CACHE_TTL_SECONDS: int = 300
 
+    # Rate limits (slowapi syntax)
+    RATE_LIMIT_DEFAULT: str = "120/minute"
+    RATE_LIMIT_SIGNAL: str = "30/minute"
+
     # Persistence. SQLite is the local store. Session tokens are signed with this secret.
     DATABASE_PATH: str = "data/glorypicks.db"
     SESSION_SECRET: str = "glorypicks-local-dev-secret"

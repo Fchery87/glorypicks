@@ -1,20 +1,22 @@
 """FastAPI application entry point for GloryPicks backend."""
 
 import logging
-from collections.abc import Awaitable, Callable
 from contextlib import asynccontextmanager
-from typing import Any, cast
+from typing import Any
 
-from fastapi import FastAPI, Request, WebSocket
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse, Response
-from slowapi import Limiter, _rate_limit_exceeded_handler
+from fastapi.responses import JSONResponse
 from slowapi.errors import RateLimitExceeded
 from slowapi.middleware import SlowAPIMiddleware
-from slowapi.util import get_remote_address
 
 from app.config import settings
 from app.engine import SignalEngine
+from app.middleware.rate_limit import (
+    DefaultRateLimitMiddleware,
+    limiter,
+    rate_limit_exceeded_handler,
+)
 from app.routers import alerts, data, health, journal, signal, symbols, watchlist, websocket
 from app.routers.data import set_cache as set_data_cache
 from app.routers.signal import set_cache as set_signal_cache
@@ -31,9 +33,6 @@ logger = logging.getLogger(__name__)
 
 # Global cache instance
 cache_manager: CacheManager | None = None
-
-# Rate limiter
-limiter = Limiter(key_func=get_remote_address)
 
 
 @asynccontextmanager
@@ -102,15 +101,9 @@ app.add_middleware(SecurityHeadersMiddleware)
 app.add_middleware(RequestSizeLimitMiddleware, max_size=1 * 1024 * 1024)  # 1MB limit
 
 app.state.limiter = limiter
+app.add_middleware(DefaultRateLimitMiddleware)
 app.add_middleware(SlowAPIMiddleware)
-app.add_exception_handler(
-    RateLimitExceeded,
-    cast(
-        Callable[[Request, Exception], Response | Awaitable[Response]]
-        | Callable[[WebSocket, Exception], Awaitable[None]],
-        _rate_limit_exceeded_handler,
-    ),
-)
+app.add_exception_handler(RateLimitExceeded, rate_limit_exceeded_handler)
 
 # Include routers
 app.include_router(health.router, tags=["Health"])

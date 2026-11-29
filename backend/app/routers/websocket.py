@@ -248,6 +248,11 @@ async def websocket_endpoint(
     - symbol: Legacy single symbol (e.g., AAPL, BTC/USDT)
     - symbols: Comma-separated symbols for one multi-symbol connection
     """
+    origin = websocket.headers.get("origin")
+    if origin is not None and origin not in settings.allowed_origins_list:
+        await websocket.close(code=1008, reason="Origin not allowed")
+        return
+
     requested_symbols = symbols.split(",") if symbols else ([symbol] if symbol else [])
     normalized_symbols: list[str] = []
     for requested in requested_symbols:

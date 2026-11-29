@@ -52,3 +52,12 @@ def isolated_database() -> Iterator[None]:
 def client() -> Iterator[TestClient]:
     with TestClient(app) as test_client:
         yield test_client
+
+
+@pytest.fixture(autouse=True)
+def reset_rate_limits() -> Iterator[None]:
+    """Each test starts with an empty rate-limit window."""
+    from app.middleware.rate_limit import limiter
+
+    limiter.reset()
+    yield

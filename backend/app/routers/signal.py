@@ -3,12 +3,13 @@
 import logging
 from typing import Any
 
-from fastapi import APIRouter, HTTPException, Query
+from fastapi import APIRouter, HTTPException, Query, Request
 
 from app.config import settings
 from app.db import get_database
 from app.engine import SignalEngine
 from app.engine.kill_zones import KillZoneDetector, KillZoneType
+from app.middleware.rate_limit import limiter, signal_limit
 from app.models import (
     Candle,
     CandleFetch,
@@ -112,7 +113,9 @@ async def compute_signal(symbol: str, style: str = "swing") -> SignalResponse:
 
 
 @router.get("/signal", response_model=SignalResponse)
+@limiter.limit(signal_limit)
 async def get_signal(
+    request: Request,
     symbol: str = Query(..., description="Trading symbol (e.g., AAPL, BTC/USDT)"),
     style: str = Query("swing", pattern="^(swing|scalp)$"),
 ) -> SignalResponse:
@@ -135,7 +138,9 @@ async def get_signal_history(
 
 
 @router.get("/signal/{symbol}/ict", response_model=ICTMapResponse)
+@limiter.limit(signal_limit)
 async def get_ict_analysis(
+    request: Request,
     symbol: str,
     interval: Interval = Query(Interval.H1),
     min_rr: float = Query(1.5, ge=1.0, le=5.0),
