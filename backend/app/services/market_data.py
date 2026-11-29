@@ -19,7 +19,8 @@ from app.utils import CacheManager
 
 logger = logging.getLogger(__name__)
 
-_CRYPTO_SYMBOLS = frozenset({"BTCUSDT", "ETHUSDT", "BNBUSDT"})
+# Binance forms plus the canonical forms advertised by the symbol catalog.
+_CRYPTO_SYMBOLS = frozenset({"BTCUSDT", "ETHUSDT", "BNBUSDT", "BTCUSD", "ETHUSD", "SOLUSD"})
 _DERIV_SOURCES: frozenset[DataSource] = frozenset({"deriv", "deriv_synthetic"})
 
 

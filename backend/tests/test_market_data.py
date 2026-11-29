@@ -141,6 +141,7 @@ class AdapterDoubles:
         self.deriv = RecordingAdapter(
             "deriv_synthetic", _scripted_candles(offset=9.0, volume=0.0), self.calls
         )
+        self.binance = RecordingAdapter("binance", [], self.calls)
         self.finnhub = RecordingAdapter("finnhub", [], self.calls)
         self.deriv_kwargs: dict[str, Any] = {}
 
@@ -159,9 +160,13 @@ class AdapterDoubles:
         def finnhub_factory(key: str) -> RecordingAdapter:
             return self.finnhub
 
+        def binance_factory() -> RecordingAdapter:
+            return self.binance
+
         monkeypatch.setattr(market_data, "DemoAdapter", demo_factory)
         monkeypatch.setattr(market_data, "DerivAdapter", deriv_factory)
         monkeypatch.setattr(market_data, "FinnhubAdapter", finnhub_factory)
+        monkeypatch.setattr(market_data, "BinanceAdapter", binance_factory)
         return self
 
 
@@ -286,3 +291,52 @@ def test_data_endpoint_rejects_cached_deriv_synthetic_outside_demo_mode(
     assert response.json()["source"] == "finnhub"
     assert doubles.calls == ["finnhub"]
     assert doubles.deriv.constructions == 0
+
+
+# --- Ticket 05: catalog crypto symbols route to Binance --------------------
+
+
+@pytest.mark.parametrize("symbol", ["BTCUSD", "ETHUSD", "SOLUSD", "BTC/USDT", "BTCUSDT"])
+def test_catalog_crypto_symbols_are_crypto(symbol: str) -> None:
+    """Catalog forms join the existing Binance forms as crypto symbols."""
+    assert market_data.is_crypto(symbol)
+
+
+@pytest.mark.parametrize("symbol", ["AAPL", "EURUSD"])
+def test_non_crypto_symbols_stay_non_crypto(symbol: str) -> None:
+    """Recognising catalog crypto must not reroute other asset classes."""
+    assert not market_data.is_crypto(symbol)
+
+
+@pytest.mark.parametrize("symbol", ["BTCUSD", "ETHUSD", "SOLUSD"])
+def test_data_endpoint_reports_binance_for_catalog_crypto(
+    monkeypatch: pytest.MonkeyPatch, symbol: str
+) -> None:
+    _configure_deriv(monkeypatch, demo=False, deriv_enabled=False)
+    doubles = AdapterDoubles().patch(monkeypatch)
+    doubles.binance.candles = _scripted_candles(offset=3.0)
+
+    with TestClient(app) as client:
+        monkeypatch.setattr(data_router, "_cache", CacheManager(ttl_seconds=60))
+        response = client.get("/data", params={"symbol": symbol, "interval": "1h", "limit": 20})
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["source"] == "binance"
+    assert body["candles"] == [candle.model_dump() for candle in doubles.binance.candles]
+    assert doubles.calls == ["binance"]
+
+
+def test_data_endpoint_keeps_existing_binance_form(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The pre-existing BTC/USDT form must still report binance."""
+    _configure_deriv(monkeypatch, demo=False, deriv_enabled=False)
+    doubles = AdapterDoubles().patch(monkeypatch)
+    doubles.binance.candles = _scripted_candles(offset=4.0)
+
+    with TestClient(app) as client:
+        monkeypatch.setattr(data_router, "_cache", CacheManager(ttl_seconds=60))
+        response = client.get("/data", params={"symbol": "BTC/USDT", "interval": "1h", "limit": 20})
+
+    assert response.status_code == 200
+    assert response.json()["source"] == "binance"
+    assert doubles.calls == ["binance"]
