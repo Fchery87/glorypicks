@@ -13,11 +13,11 @@ def _settings(**overrides: Any) -> config.Settings:
     return config.Settings(_env_file=None, **overrides)
 
 
-def test_deriv_is_opt_in_with_a_legacy_endpoint_default() -> None:
+def test_deriv_is_opt_in_with_a_public_endpoint_default() -> None:
     settings = _settings()
     assert settings.DERIV_ENABLED is False
     assert settings.DERIV_APP_ID == ""
-    assert settings.DERIV_WS_URL == "wss://ws.derivws.com/websockets/v3"
+    assert settings.DERIV_WS_URL == "wss://api.derivws.com/trading/v1/options/ws/public"
 
 
 def test_empty_app_id_does_not_break_settings_loading() -> None:

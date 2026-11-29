@@ -26,8 +26,8 @@ The owner chose the DEMO_MODE gate on 2026-11-28 after considering whether synth
 
 Easier: Deriv can be trialled without changing default behaviour; existing providers and the deterministic demo feed stay intact; source labels keep generated data distinguishable.
 
-Harder: the symbol map must classify symbols before either history or streaming selection; cached Deriv data must be invalidated when Deriv is disabled; two new source labels need frontend rendering in a follow-up; volume-dependent engine checks must treat Deriv's zero volume as unavailable.
+Harder: the symbol map must classify symbols before either history or streaming selection; cached Deriv data must be invalidated when Deriv is disabled; the frontend must render both new labels; volume-dependent engine checks must treat Deriv's zero volume as unavailable.
 
-Watch for: Deriv's revocable licence and the unresolved legacy-versus-new endpoint choice. Enabling the flag should wait for confirmation from Deriv support; the adapter can be built beforehand.
+Watch for: Deriv's revocable licence. The endpoint choice is settled for personal use — the new public endpoint is live-verified and is the default, while the legacy v3 host is unreachable from this network. Long-term commercial support should still be confirmed with Deriv support before any public exposure.
 
-All seven implementation tickets landed on `feat/deriv-config-and-symbol-map` on 2026-11-28 and the combined gate passed. The owner approved integration of the finished lanes.
+All seven implementation tickets landed on `feat/deriv-config-and-symbol-map` on 2026-11-28, the combined gate passed, and PR #5 was merged into `feat/phase-a-demo-mode` on 2026-11-29. The two new source labels are now rendered by the frontend, and the first subscription-ack tick is delivered to subscribers.

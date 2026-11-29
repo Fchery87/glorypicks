@@ -10,7 +10,8 @@ export type Recommendation = 'Buy' | 'Sell' | 'Neutral';
 
 export type MiniSignal = 'Bullish' | 'Bearish' | 'Neutral';
 
-export type DataSource = 'finnhub' | 'alphavantage' | 'binance' | 'demo';
+export type DataSource =
+  'finnhub' | 'alphavantage' | 'binance' | 'demo' | 'deriv' | 'deriv_synthetic';
 
 export interface Candle {
   t: number; // Unix timestamp (seconds)

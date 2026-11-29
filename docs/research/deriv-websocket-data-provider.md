@@ -70,18 +70,27 @@ The existing adapter contract in `backend/app/adapters/base.py` is a clean match
 
 Symbol names need a map: Deriv uses its own identifiers, so `active_symbols` must be used to translate GloryPicks symbols rather than assuming names match.
 
+## Live verification (2026-11-29)
+
+The new public endpoint was reachable from this host; the legacy `ws.derivws.com` v3 host still returns HTTP 520. Against `wss://api.derivws.com/trading/v1/options/ws/public?app_id=1089`, using GloryPicks' real `DerivAdapter` and `DerivWebSocketClient` (not fakes):
+
+- `active_symbols: "brief"` returned 95 symbols, including `frxEURUSD` (EUR/USD, `forex`) and `R_100` (Volatility 100 Index, `synthetic_index`). Both seeded identifiers are confirmed.
+- `ticks_history` returned five M15 EUR/USD candles with `{epoch, open, high, low, close}` and no volume, matching `Candle.v = 0.0`.
+- `ping` returned `pong`, so `check_health()` works.
+- `ticks` with `subscribe: 1` returned a UUID `subscription.id`, and ticks arrived with `quote`, `epoch` and `symbol`. `forget` acknowledged the unsubscribe.
+- Deriv rejects `app_id` inside a request body ("field is not allowed"); the app id must stay in the URL query string only. Both adapters now follow that rule.
+
 ## Recommendation
 
 1. Add Deriv as a **config-gated optional adapter**, not a replacement for Binance/Finnhub/Alpha Vantage.
 2. Use it primarily for live streaming and 24/7 synthetic-index candles; keep the existing providers for deeper history and failover.
 3. Label every response with its `source`; keep synthetic candles clearly marked as synthetic.
 4. Keep Deriv candle retention inside the 24-hour cache unless written permission says otherwise; do not make it the sole store of history you care about.
-5. Before investing heavily, ask `api-support@deriv.com` which of the legacy or new WebSocket endpoints will keep long-term candle and symbol support — Deriv is mid-migration.
+5. Use the new public WebSocket endpoint as the default. It is live-verified here; the legacy v3 host is blocked from this network. Long-term commercial support of the new endpoint is still worth confirming with `api-support@deriv.com`.
 
 ## Open questions
 
-- Which WebSocket endpoint is the long-term home for forex/stock/synthetic candle data?
-- Do the exact symbols GloryPicks tracks have Deriv equivalents with sufficient history depth?
+- Do the remaining symbols in the owner's watchlist have Deriv equivalents with sufficient history depth? (The two seeded symbols are confirmed.)
 - Does "derived content" in clause 2.1 extend to computed signals and journal entries? (Low practical risk for personal use; unanswered by the terms.)
 
 This is technical research, not legal advice. The licence clauses are the part to get written confirmation on before relying on any free data feed for something important.
