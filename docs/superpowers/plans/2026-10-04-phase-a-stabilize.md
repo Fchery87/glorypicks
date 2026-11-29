@@ -1,5 +1,7 @@
 # Phase A — Stabilize Implementation Plan
 
+> **Repository note (2026-11-27):** Task 13 was executed as a cleanup in which the stale root status/summary documents and the original planning scaffold were **deleted** (still recoverable from git history) rather than moved to `docs/archive/`. `SECURITY.md` and `QUICKSTART.md` were also removed because their claims were stale; `README.md` and `AGENTS.md` now carry the current setup and security status. The rest of this plan remains the implementation source of truth for Phase A.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Get GloryPicks to a committed, CI-green, honest baseline. Stop serving synthetic prices as real, close the Premium spoof, apply the documented security controls, and bring tooling up to October 2026 standards.

@@ -1,5 +1,7 @@
 # GloryPicks remaining phases plan
 
+> **Status:** Product backlog. Releases 0–3 are implemented. The **sequencing** in this document is superseded by `docs/superpowers/specs/2026-10-04-enterprise-readiness-design.md` (phases A–E); the feature contracts below remain in force.
+
 GloryPicks will move from an ICT signal dashboard to an ICT analysis, review, and trading-tools product. The program starts with the approved product-first sequence. Each release has one contract, one verification gate, and one owner. Releases proceed in order because later data depends on earlier records.
 
 ## How to read this
@@ -626,6 +628,6 @@ Adding a database before defining the ICT, journal, position, and backtest recor
 
 ## Appendix D. Links and reading list
 
-Read `docs/superpowers/specs/2026-08-30-product-first-phases-design.md`, `docs/ICT_Map_Trade_Plan_Implementation_Plan.md`, `ROADMAP_REMAINING.md`, `SECURITY_FINAL_REPORT.md`, and `AGENTS.md` before editing.
+Read `docs/superpowers/specs/2026-08-30-product-first-phases-design.md`, `docs/ICT_Map_Trade_Plan_Implementation_Plan.md`, `docs/ENTERPRISE_READINESS_REVIEW_2026-10.md`, `docs/superpowers/specs/2026-10-04-enterprise-readiness-design.md`, and `AGENTS.md` before editing.
 
 Use `skills/how/SKILL.md` for cross-file ownership questions. Use `skills/interrogate/SKILL.md` for contested designs. Use `skills/show-me-your-work/SKILL.md` for the decision trail. Use `skills/agent-browser/SKILL.md` for live web checks.

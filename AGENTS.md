@@ -39,7 +39,7 @@ Root-level status files (`STATUS.md`, `MISSING_FEATURES.md`, `ROADMAP_REMAINING.
 
 ## Commands
 
-The CI gate passed on `main` at commit `c4b5c45` (2026-11-07) with the commands below, so they match the gate. They were not yet re-run in the session that wrote this file; see Lessons.
+Every command below was run from this checkout on 2026-11-28 and passed; CI last passed on `main` at commit `c4b5c45` (2026-11-07). Local environment caveats follow the tables.
 
 Backend, run from `backend/`:
 
@@ -54,7 +54,7 @@ Backend, run from `backend/`:
 | Type check | `uv run --locked mypy app/ --ignore-missing-imports` |
 | Build | none; the backend runs from source |
 
-CI sets `FINNHUB_API_KEY=test_key` and `ALPHAVANTAGE_API_KEY=test_key` for pytest. Do the same locally if a test needs a key.
+CI sets `FINNHUB_API_KEY=test_key` and `ALPHAVANTAGE_API_KEY=test_key` for pytest. Do the same locally if a test needs a key. The dev server starts and serves `GET /health` with HTTP 200; locally the body says `status: unhealthy` because Binance returns 451 from this network, which is provider reachability, not a startup failure.
 
 Frontend, run from `frontend/`:
 
@@ -69,10 +69,17 @@ Frontend, run from `frontend/`:
 | Type check | `pnpm typecheck` |
 | Build | `pnpm build` (CI sets `NEXT_PUBLIC_API_URL` and `NEXT_PUBLIC_WS_URL`) |
 
-Broken, found by reading the files:
+Local caveats found by running the commands on 2026-11-28:
+
+- This machine has Node 22.21.1 and pnpm 12.18.0 on PATH; inside `frontend/`, pnpm 11.28.4 is selected by `packageManager`, so commands pass with an `Unsupported engine` warning. CI uses Node 24.
+- This checkout is on an exFAT `E:` drive, which cannot create symlinks: plain `pnpm install --frozen-lockfile` fails with `ERR_PNPM_EISDIR`. Locally use `pnpm install --frozen-lockfile --config.node-linker=hoisted --force`, and prefix run commands with `--config.verify-deps-before-run=false` (for example `pnpm --config.verify-deps-before-run=false lint`) to stop pnpm's pre-run install repeating the symlink error. Neither workaround changes tracked files; CI on a normal filesystem needs neither.
+- Port 3000 is occupied locally by an unrelated Next.js app, so `pnpm dev --port 3100` was used to verify the dev server. `pnpm dev -- --port 3100` does not work: the `--` is passed to Next as a directory argument.
+- `next dev` generates untracked `frontend/AGENTS.md` and `frontend/CLAUDE.md`; this root `AGENTS.md` stays the source of truth.
+
+Broken, found by reading the files (not executed locally, so the errors below are from inspection, not a run):
 
 - `docker compose up --build`: **broken.** `backend/Dockerfile` copies `requirements.txt`, which no longer exists, and uses Python 3.11. `frontend/Dockerfile` uses Bun with no Bun lockfile. Phase A Task 11 replaces both.
-- `start.sh` and `start-bun.ps1`: wrap the Docker and Bun paths above, so they are broken too.
+- `start.sh` and `start-bun.ps1`: wrap the broken paths above. `start.sh` runs `docker-compose up --build -d`; `start-bun.ps1` requires Bun and starts the backend with `python -m app.main` instead of uvicorn.
 - `scripts/verify_glorypicks.ps1`: runs `npm` and plain `python -m pytest`, not pnpm and uv, and skips Ruff, mypy, ESLint and Prettier. It is not the CI gate. Phase A Task 10 fixes it.
 
 ## Conventions
@@ -128,4 +135,4 @@ Never do these without a human's explicit yes:
 Short rules learned the hard way. Newest last. Format: "Do X when Y, because Z. (date)". Fold duplicates; promote repeat lessons into Conventions.
 
 - Run Ruff, mypy, ESLint and Prettier before calling work done, not just the tests, because a green local test run once hid a red CI gate. (2026-10-04)
-- Re-run every command in this file in a fresh checkout and record the result here, because this version took its commands from the passing CI run instead of running them. (2026-11-28)
+- Re-run every command in this file after any change and record the date and result in Commands, because an unrun command list is a trap. (2026-11-28)

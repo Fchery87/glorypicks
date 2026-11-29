@@ -7,7 +7,6 @@
 
 A real-time trading dashboard for studying ICT-style setups. A Buy or Sell is shown only when the selected trading style has an agreeing bias and a complete trade plan in the same direction. Otherwise the callout stays Neutral and says why.
 
-**Live Demo**: [http://localhost:3000](http://localhost:3000)  
 **API Docs**: [http://localhost:8000/docs](http://localhost:8000/docs)
 
 ---
@@ -31,7 +30,7 @@ A real-time trading dashboard for studying ICT-style setups. A Buy or Sell is sh
 
 ### Professional UI/UX
 - **Institutional-grade design** - Clean, precise, confidence-inspiring interface
-- **Dark-mode responsive UI** with accessibility compliance (WCAG AA)
+- **Dark-mode responsive UI** (accessibility audit pending)
 - **Professional color palette** - Warm charcoal with muted accents (no AI slop)
 - **Custom typography** - DM Sans + JetBrains Mono for data
 - **Sharp, architectural corners** - 2-4px radius for precision feel
@@ -252,7 +251,7 @@ glorypicks/
 ```bash
 # Backend tests
 cd backend
-pytest
+uv run pytest
 
 # Frontend tests
 cd frontend
@@ -269,8 +268,10 @@ curl http://localhost:8000/health
 - Environment variables for all secrets
 - Pydantic input validation
 - CORS restricted to known origins
-- Rate limiting on endpoints
+- Server-signed session tokens; premium is granted server-side
 - No PII in logs
+
+Rate limiting is configured in `backend/app/middleware/rate_limit.py` but is not yet applied to routes (Phase A requirement A8).
 
 ---
 
@@ -292,6 +293,20 @@ SESSION_SECRET=replace-with-a-long-random-string
 ```bash
 NEXT_PUBLIC_API_URL=http://localhost:8000
 ```
+
+---
+
+## 📚 Documentation
+
+The repository keeps one authoritative chain. Read in this order when changing behavior:
+
+1. [`docs/ENTERPRISE_READINESS_REVIEW_2026-10.md`](docs/ENTERPRISE_READINESS_REVIEW_2026-10.md) — evidence and findings.
+2. [`docs/superpowers/specs/2026-10-04-enterprise-readiness-design.md`](docs/superpowers/specs/2026-10-04-enterprise-readiness-design.md) — approved design (phases A–E). This supersedes the release ordering in the older product-first spec; its product contracts remain in force.
+3. [`docs/superpowers/plans/2026-10-04-phase-a-stabilize.md`](docs/superpowers/plans/2026-10-04-phase-a-stabilize.md) — current implementation plan (Phase A).
+4. [`docs/GloryPicks_remaining_phases_plan.md`](docs/GloryPicks_remaining_phases_plan.md) — product backlog (REL-0…REL-8); use for feature contracts, not for sequencing.
+5. [`AGENTS.md`](AGENTS.md) — developer guide for day-to-day work.
+
+Old status reports, migration summaries, and the original planning scaffold were removed from the repository; their history remains in git.
 
 ---
 

@@ -2,7 +2,7 @@
 
 ## Status
 
-Approved direction for the next GloryPicks product enhancement.
+Implemented in Release 1 (`6327358 feat(frontend)` / `1ddfd31 feat(backend)`). Retained as the design record for the ICT Map and three-state Trade Plan contract.
 
 ## Goal
 
