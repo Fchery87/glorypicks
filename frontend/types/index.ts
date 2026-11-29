@@ -10,6 +10,8 @@ export type Recommendation = 'Buy' | 'Sell' | 'Neutral';
 
 export type MiniSignal = 'Bullish' | 'Bearish' | 'Neutral';
 
+export type DataSource = 'finnhub' | 'alphavantage' | 'binance' | 'demo';
+
 export interface Candle {
   t: number; // Unix timestamp (seconds)
   o: number; // Open price
@@ -124,6 +126,7 @@ export interface ICTMapResponse {
   trade_plan: TradePlan;
   analysis_summary: string;
   updated_at: string;
+  source: DataSource;
   signals?: unknown[];
   market_structure?: unknown;
   order_blocks?: unknown[];
@@ -139,6 +142,7 @@ export interface Signal {
   breakdown?: SignalBreakdown;
   rationale?: string[];
   updated_at: string;
+  data_sources?: Partial<Record<Interval, DataSource>>;
   ict_analysis?: ICTAnalysis;
   key_levels?: {
     entry?: number;

@@ -15,7 +15,8 @@ import { ICTMapPanel } from '@/components/ICTMapPanel';
 import { TradePlanPanel } from '@/components/TradePlanPanel';
 import { useWebSocket } from '@/hooks/useWebSocket';
 import { fetchICTMap, filterICTAnnotations } from '@/lib/ict-map';
-import type { Interval, Signal } from '@/types';
+import { summarizeDataSources } from '@/lib/dataSource';
+import type { DataSource, Interval, Signal } from '@/types';
 import { useStore } from '@/lib/store';
 import { getTierLimits } from '@/lib/journalApi';
 import { cn } from '@/lib/utils';
@@ -326,6 +327,7 @@ export default function HomePage() {
     setIsLoadingSignal,
     setDataError,
     setSignalError,
+    setDataSource,
     addToast,
     wsConnected,
     wsLatency,
@@ -397,7 +399,7 @@ export default function HomePage() {
           }
 
           const data = await response.json();
-          return { interval, candles: data.candles };
+          return { interval, candles: data.candles, source: data.source as DataSource };
         });
 
         const results = await Promise.all(promises);
@@ -405,10 +407,12 @@ export default function HomePage() {
         results.forEach(({ interval, candles }) => {
           setCandles(interval, candles);
         });
+        setDataSource(summarizeDataSources(results.map((result) => result.source)));
       } catch (error) {
         console.error('Error fetching historical data:', error);
         const errorMessage = error instanceof Error ? error.message : 'Failed to fetch data';
         setDataError(errorMessage);
+        setDataSource(null);
 
         if (errorMessage.includes('No data found')) {
           addToast(
@@ -424,7 +428,7 @@ export default function HomePage() {
     };
 
     fetchHistoricalData();
-  }, [symbol, setCandles, setIsLoadingData, setDataError, addToast]);
+  }, [symbol, setCandles, setIsLoadingData, setDataError, setDataSource, addToast]);
 
   useEffect(() => {
     const fetchSignal = async () => {

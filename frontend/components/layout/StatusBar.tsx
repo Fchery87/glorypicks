@@ -2,10 +2,11 @@
 
 import { useStore } from '@/lib/store';
 import { cn } from '@/lib/utils';
-import { Wifi, WifiOff, Activity, Clock, Server } from 'lucide-react';
+import { dataSourceLabel } from '@/lib/dataSource';
+import { Wifi, WifiOff, Activity, Clock, Server, Database } from 'lucide-react';
 
 export function StatusBar() {
-  const { wsConnected, wsLatency, health, lastUpdate, isLoadingData } = useStore();
+  const { wsConnected, wsLatency, health, lastUpdate, isLoadingData, dataSource } = useStore();
 
   const formatLatency = (latency: number | null) => {
     if (latency === null) return '--';
@@ -70,6 +71,25 @@ export function StatusBar() {
             </>
           )}
         </div>
+
+        {dataSource && (
+          <div
+            className={cn(
+              'flex items-center gap-2 rounded-sm border px-2.5 py-1 font-mono uppercase tracking-[0.12em]',
+              dataSource === 'demo'
+                ? 'border-warning/40 text-warning'
+                : 'border-border-subtle text-text-secondary'
+            )}
+            title={
+              dataSource === 'demo'
+                ? 'Synthetic prices. This is not real market data.'
+                : `Market data from ${dataSourceLabel(dataSource)}`
+            }
+          >
+            <Database className="h-3.5 w-3.5" />
+            {dataSourceLabel(dataSource)}
+          </div>
+        )}
 
         {providerStatus.map((provider) => (
           <div
