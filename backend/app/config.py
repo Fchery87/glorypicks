@@ -14,6 +14,11 @@ class Settings(BaseSettings):
     PROVIDER_PRIORITY: str = "finnhub,alphavantage,binance"
     DEFAULT_PROVIDER: str = "finnhub"
 
+    # Deriv is opt-in. Market data needs no account token, only a free app id.
+    DERIV_ENABLED: bool = False
+    DERIV_APP_ID: str = ""
+    DERIV_WS_URL: str = "wss://ws.derivws.com/websockets/v3"
+
     # Serve deterministic synthetic data for every symbol. Never enable in production.
     DEMO_MODE: bool = False
 

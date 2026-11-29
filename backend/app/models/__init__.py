@@ -39,7 +39,7 @@ class Recommendation(StrEnum):
     NEUTRAL = "Neutral"
 
 
-DataSource = Literal["finnhub", "alphavantage", "binance", "demo"]
+DataSource = Literal["finnhub", "alphavantage", "binance", "demo", "deriv", "deriv_synthetic"]
 
 
 class MiniSignal(StrEnum):
