@@ -2,7 +2,7 @@
 
 > **Repository note (2026-11-27):** Task 13 was executed as a cleanup in which the stale root status/summary documents and the original planning scaffold were **deleted** (still recoverable from git history) rather than moved to `docs/archive/`. `SECURITY.md` and `QUICKSTART.md` were also removed because their claims were stale; `README.md` and `AGENTS.md` now carry the current setup and security status. The rest of this plan remains the implementation source of truth for Phase A.
 
-> **Status (2026-11-28):** Tasks 1-4 are complete on `main`: PR #1 merged, uv and pnpm toolchains are in place, and the backend static gate is green. Tasks 5-12 are complete on `feat/phase-a-demo-mode`: deterministic demo data behind `DEMO_MODE`, one market-data service with provenance and 503 on failure, no client-side Premium toggle, rate limits plus WebSocket origin and Content-Length controls, a dashboard badge that flags demo data, a local verify script matching CI plus audits (11/11 green), multi-stage non-root container definitions with working healthchecks, and hardened CI with CodeQL, Renovate and SHA-pinned actions. Task 13 is next but needs the owner to confirm the license before any file changes; later tasks remain unchecked.
+> **Status (2026-11-28):** Tasks 1-4 are complete on `main`: PR #1 merged, uv and pnpm toolchains are in place, and the backend static gate is green. Tasks 5-13 are complete on `feat/phase-a-demo-mode`: all Phase A stabilization work through hardened CI, multi-stage containers and truthful docs (MIT LICENSE added with owner approval). `pwsh scripts/verify_glorypicks.ps1` passes 11/11. Task 14 (Phase A gate) is next: the local and live API gates can run here, but the container gate needs Docker and the CI gate needs a PR; `.audit/` is owned by other agent tools and must not be edited directly.
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
@@ -2255,15 +2255,15 @@ Expected: on the PR, Backend CI, Frontend CI and CodeQL all pass. If a job fails
 - Modify: `README.md`, `AGENTS.md`, `.env.example`
 - Delete or move: listed below
 
-- [ ] **Step 1: Confirm the license with the owner**
+- [x] **Step 1: Confirm the license with the owner**
 
 README claims MIT. Ask the owner: "Confirm MIT, with copyright holder Frantz Chery?" Continue only after a yes. If the owner names another license, use that license's standard text instead.
 
-- [ ] **Step 2: Add LICENSE**
+- [x] **Step 2: Add LICENSE**
 
 Create `LICENSE` with the standard MIT text and `Copyright (c) 2026 Frantz Chery`.
 
-- [ ] **Step 3: Delete dead files**
+- [x] **Step 3: Delete dead files**
 
 First confirm that nothing imports them. Run `grep -rn "__init___fixed\|test_phase1_enhancements\|quick_test\|test_backend" --include=*.py --include=*.md --include=*.ps1 --include=*.sh .`. Expected: no references other than the files themselves. Then:
 
@@ -2271,7 +2271,7 @@ First confirm that nothing imports them. Run `grep -rn "__init___fixed\|test_pha
 git rm backend/app/engine/__init___fixed.py backend/test_phase1_enhancements.py quick_test.py test_backend.py start-bun.ps1 backend.env.example frontend.env.example backend/.env.example.backend
 ```
 
-- [ ] **Step 4: Archive status documents**
+- [x] **Step 4: Archive status documents**
 
 ```bash
 mkdir -p docs/archive
@@ -2280,7 +2280,7 @@ git mv STATUS.md progress.md SECURITY_FIXES_SUMMARY.md SECURITY_FINAL_REPORT.md 
 
 Keep `README.md`, `AGENTS.md`, `SECURITY.md` and `QUICKSTART.md` at the root. Ask the owner whether the tracked `GloryPicks_planning_scaffold/` folder should move to `docs/archive/`, and do it only on a yes.
 
-- [ ] **Step 5: Fix README claims**
+- [x] **Step 5: Fix README claims**
 
 In `README.md`:
 1. Replace the line beginning `A production-ready, real-time` with: `A real-time multi-asset trading signals dashboard implementing ICT (Inner Circle Trading) concepts (Breaker Blocks, Fair Value Gaps, Market Maker Model phases, BOS/MSS) for stocks, crypto, forex and indices. **Status: pre-release.**`
@@ -2294,7 +2294,7 @@ In `README.md`:
 9. Change the badge URL `https://github.com/yourusername/glorypicks` to `https://github.com/Fchery87/glorypicks`.
 10. Change `*Last Updated: February 2026*` to `*Last Updated: October 2026*`.
 
-- [ ] **Step 6: Fix AGENTS.md**
+- [x] **Step 6: Fix AGENTS.md**
 
 In `AGENTS.md`:
 - Replace every `bun dev` with `pnpm dev`, `bun install` with `pnpm install`, and `bun test  # or npm test` with `pnpm test`.
@@ -2305,7 +2305,7 @@ In `AGENTS.md`:
 - Under Backend `.env`, add `DEMO_MODE=false  # true = deterministic synthetic data, never in production`.
 - Update `*Last Updated:*` to `October 2026`.
 
-- [ ] **Step 7: Root env example**
+- [x] **Step 7: Root env example**
 
 Append to `.env.example`:
 
@@ -2314,10 +2314,12 @@ Append to `.env.example`:
 DEMO_MODE=false
 ```
 
-- [ ] **Step 8: Verify and commit**
+- [x] **Step 8: Verify and commit**
 
 Run: `pwsh scripts/verify_glorypicks.ps1`
 Expected: all PASS.
+
+> **Outcome (2026-11-28):** the owner confirmed MIT with copyright holder Frantz Chery and approved moving the tracked scaffold folder. The status documents listed in Step 4 had already been deleted by the earlier cleanup, so `docs/archive/` holds only `GloryPicks_planning_scaffold/`. Seven existing dead files were removed; `backend/app/engine/__init___fixed.py` was already gone. README and AGENTS.md had been partly modernized already, so only the remaining stale claims were fixed (license, demo fallback, rate-limit status, Bun scripts, Docker/verify-script section, explicit uvicorn port). `pwsh scripts/verify_glorypicks.ps1` finished 11/11 PASS; backend tests now number 91 because four tests lived in the deleted `backend/test_phase1_enhancements.py`.
 
 ```bash
 git add -A LICENSE README.md AGENTS.md .env.example docs/archive

@@ -6,7 +6,7 @@ Read this first. It is the source of truth for how to work in this repo. Keep it
 
 GloryPicks is a real-time trading-signals dashboard for retail discretionary traders who use ICT (Inner Circle Trader) and Smart Money Concepts methods. It detects ICT structures from candles, blends them into a multi-timeframe signal (Swing or Scalp style), builds an ICT Map and a Trade Plan that is withheld unless its gates pass, streams prices and alerts over WebSockets, and keeps a trade journal.
 
-What matters most right now: making it enterprise ready. The direction is set in `docs/superpowers/specs/2026-10-04-enterprise-readiness-design.md`, the evidence is in `docs/ENTERPRISE_READINESS_REVIEW_2026-10.md`, and the active plan is `docs/superpowers/plans/2026-10-04-phase-a-stabilize.md`. Phase A Tasks 1 to 4 are on `main` (commit, uv, pnpm, static gate). Tasks 5 to 12 (deterministic demo data, one market-data service with provenance and 503, no client-side Premium toggle, rate limits and WebSocket/Content-Length controls, a demo-data badge, a local verify script matching CI plus audits, multi-stage non-root containers with healthchecks, and hardened CI with CodeQL, Renovate and SHA-pinned actions) are complete on `feat/phase-a-demo-mode`; Task 13 (repository hygiene and truthful docs) is next and needs the owner to confirm the license first.
+What matters most right now: making it enterprise ready. The direction is set in `docs/superpowers/specs/2026-10-04-enterprise-readiness-design.md`, the evidence is in `docs/ENTERPRISE_READINESS_REVIEW_2026-10.md`, and the active plan is `docs/superpowers/plans/2026-10-04-phase-a-stabilize.md`. Phase A Tasks 1 to 4 are on `main` (commit, uv, pnpm, static gate). Tasks 5 to 13 (deterministic demo data, one market-data service with provenance and 503, no client-side Premium toggle, rate limits and WebSocket/Content-Length controls, a demo-data badge, a local verify script matching CI plus audits, multi-stage non-root containers with healthchecks, hardened CI with CodeQL/Renovate/SHA-pinned actions, and repository hygiene with an MIT LICENSE) are complete on `feat/phase-a-demo-mode`; Task 14 (Phase A gate) is next, with container/CI checks needing a Docker-enabled host and a PR.
 
 ## Stack
 
@@ -76,11 +76,7 @@ Local caveats found by running the commands on 2026-11-28:
 - Port 3000 is occupied locally by an unrelated Next.js app, so `pnpm dev --port 3100` was used to verify the dev server. `pnpm dev -- --port 3100` does not work: the `--` is passed to Next as a directory argument.
 - `next dev` generates untracked `frontend/AGENTS.md` and `frontend/CLAUDE.md`; this root `AGENTS.md` stays the source of truth.
 
-Broken, found by reading the files (not executed locally, so the errors below are from inspection, not a run):
-
-- `docker compose up --build`: **broken.** `backend/Dockerfile` copies `requirements.txt`, which no longer exists, and uses Python 3.11. `frontend/Dockerfile` uses Bun with no Bun lockfile. Phase A Task 11 replaces both.
-- `start.sh` and `start-bun.ps1`: wrap the broken paths above. `start.sh` runs `docker-compose up --build -d`; `start-bun.ps1` requires Bun and starts the backend with `python -m app.main` instead of uvicorn.
-- `scripts/verify_glorypicks.ps1`: runs `npm` and plain `python -m pytest`, not pnpm and uv, and skips Ruff, mypy, ESLint and Prettier. It is not the CI gate. Phase A Task 10 fixes it.
+Resolved in Phase A (2026-11-28): the Dockerfiles and compose file now build multi-stage non-root images with healthchecks (Task 11), and `scripts/verify_glorypicks.ps1` runs the CI checks plus dependency audits (Task 10). `start.sh` still uses the older `docker-compose up --build -d`; prefer `docker compose up --build`. Bun scripts were removed; no Bun toolchain is in use.
 
 ## Conventions
 
