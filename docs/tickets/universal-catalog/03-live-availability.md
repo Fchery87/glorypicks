@@ -18,4 +18,4 @@ Make `has_live_data` reflect real, currently-configured provider coverage at req
 
 ## Notes
 
-Files likely touched: `backend/app/services/symbol_service.py`, `backend/app/services/symbol_capabilities.py` (new), `backend/tests/test_symbols.py`. Do not change the frontend or provider routing.
+Files likely touched: `backend/app/services/symbol_service.py`, `backend/app/services/symbol_capabilities.py` (new), `backend/tests/test_symbols.py`. Do not change the frontend or provider routing. Note: ticket 02 stores curated entries with internal provenance `"curated"`; treat that value as live to preserve ticket 01's behaviour.
