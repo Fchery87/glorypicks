@@ -2,7 +2,7 @@
 
 > **Repository note (2026-11-27):** Task 13 was executed as a cleanup in which the stale root status/summary documents and the original planning scaffold were **deleted** (still recoverable from git history) rather than moved to `docs/archive/`. `SECURITY.md` and `QUICKSTART.md` were also removed because their claims were stale; `README.md` and `AGENTS.md` now carry the current setup and security status. The rest of this plan remains the implementation source of truth for Phase A.
 
-> **Status (2026-11-28):** Tasks 1-4 are complete on `main`: PR #1 merged, uv and pnpm toolchains are in place, and the backend static gate is green. Task 5 is next; later tasks remain unchecked.
+> **Status (2026-11-28):** Tasks 1-4 are complete on `main`: PR #1 merged, uv and pnpm toolchains are in place, and the backend static gate is green. Task 5 is complete on `feat/phase-a-demo-mode`; Task 6 is next and later tasks remain unchecked.
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
@@ -591,7 +591,7 @@ Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
 **Interfaces:**
 - Produces: `settings.DEMO_MODE: bool` (default `False`) and `DemoAdapter(clock: Callable[[], float] = time.time)`.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 Create `backend/tests/test_demo_adapter.py`:
 
@@ -627,12 +627,12 @@ def test_timestamps_ascend_on_interval_boundaries() -> None:
     assert timestamps[1] - timestamps[0] == 4 * 3600
 ```
 
-- [ ] **Step 2: Run them to make sure they fail**
+- [x] **Step 2: Run them to make sure they fail**
 
 Run: `uv run pytest tests/test_demo_adapter.py -v`
 Expected: FAIL with `TypeError: DemoAdapter.__init__() got an unexpected keyword argument 'clock'`.
 
-- [ ] **Step 3: Add the setting**
+- [x] **Step 3: Add the setting**
 
 In `backend/app/config.py`, after `DEFAULT_PROVIDER: str = "finnhub"`, add:
 
@@ -641,7 +641,7 @@ In `backend/app/config.py`, after `DEFAULT_PROVIDER: str = "finnhub"`, add:
     DEMO_MODE: bool = False
 ```
 
-- [ ] **Step 4: Rewrite the demo adapter**
+- [x] **Step 4: Rewrite the demo adapter**
 
 Replace the whole of `backend/app/adapters/demo.py` with:
 
@@ -755,7 +755,7 @@ class DemoAdapter(ProviderAdapter):
         return None
 ```
 
-- [ ] **Step 5: Make the test suite run in demo mode**
+- [x] **Step 5: Make the test suite run in demo mode**
 
 Create `backend/tests/conftest.py`:
 
@@ -768,7 +768,7 @@ import os
 os.environ["DEMO_MODE"] = "true"
 ```
 
-- [ ] **Step 6: Stabilise the time-dependent withheld-plan test**
+- [x] **Step 6: Stabilise the time-dependent withheld-plan test**
 
 The Trade Plan timing check depends on the current kill zone, so `test_withheld_trade_plan_does_not_expose_actionable_prices` passed or failed depending on the time of day. Pin the engine clock to Sunday 2023-11-12 06:00 UTC, which is outside every kill zone. In `backend/tests/test_ict_map.py`, replace that test with:
 
@@ -793,7 +793,7 @@ def test_withheld_trade_plan_does_not_expose_actionable_prices(monkeypatch) -> N
 
 If the seeded AAPL series returns status `none` instead of `withheld`, change the symbol in this test to one whose seeded series produces a setup (try `MSFT`, then `NVDA`). Note the chosen symbol in the commit message.
 
-- [ ] **Step 7: Document the flag**
+- [x] **Step 7: Document the flag**
 
 Append to `backend/.env.example`:
 
@@ -803,12 +803,12 @@ Append to `backend/.env.example`:
 DEMO_MODE=false
 ```
 
-- [ ] **Step 8: Run tests**
+- [x] **Step 8: Run tests**
 
 Run: `uv run pytest -q`
 Expected: 72 passed. Run it 3 times. Expected: identical results each time.
 
-- [ ] **Step 9: Commit**
+- [x] **Step 9: Commit**
 
 ```bash
 git add app/config.py app/adapters/demo.py tests/conftest.py tests/test_demo_adapter.py tests/test_ict_map.py .env.example
