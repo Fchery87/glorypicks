@@ -1,19 +1,32 @@
-"""Demo data provider adapter for testing without real API keys."""
+"""Deterministic demo data provider. Used only when DEMO_MODE is enabled."""
 
 import random
 import time
-from typing import Any
+from collections.abc import Callable
 
 from app.adapters.base import ProviderAdapter
 from app.models import AssetClass, Candle, Interval
 
+_SECONDS_PER_CANDLE: dict[Interval, int] = {
+    Interval.M1: 60,
+    Interval.M5: 5 * 60,
+    Interval.M15: 15 * 60,
+    Interval.M30: 30 * 60,
+    Interval.H1: 60 * 60,
+    Interval.H2: 2 * 60 * 60,
+    Interval.H4: 4 * 60 * 60,
+    Interval.D1: 24 * 60 * 60,
+    Interval.W1: 7 * 24 * 60 * 60,
+    Interval.MO1: 30 * 24 * 60 * 60,
+}
+
 
 class DemoAdapter(ProviderAdapter):
-    """Demo adapter that generates realistic mock market data."""
+    """Generates reproducible random-walk candles seeded by symbol and interval."""
 
-    def __init__(self) -> None:
-        """Initialize demo adapter (no API key needed)."""
+    def __init__(self, clock: Callable[[], float] = time.time) -> None:
         super().__init__("demo")
+        self._clock = clock
         self._base_prices = {
             "AAPL": 175.0,
             "MSFT": 380.0,
@@ -25,43 +38,34 @@ class DemoAdapter(ProviderAdapter):
         }
 
     async def check_health(self) -> tuple[bool, str | None]:
-        """Demo adapter is always healthy."""
         return (True, None)
 
     def supports_asset_class(self, asset_class: AssetClass) -> bool:
-        """Demo adapter supports all asset classes."""
         return True
 
     def _get_base_price(self, symbol: str) -> float:
-        """Get base price for symbol, or generate one."""
         symbol_upper = symbol.upper()
         if symbol_upper in self._base_prices:
             return self._base_prices[symbol_upper]
-        # Generate random base price for unknown symbols
-        return random.uniform(50, 500)
+        return random.Random(f"base:{symbol_upper}").uniform(50, 500)
 
+    @staticmethod
+    def _volatility(seconds_per_candle: int) -> float:
+        if seconds_per_candle <= 15 * 60:
+            return 0.005
+        if seconds_per_candle <= 4 * 60 * 60:
+            return 0.01
+        return 0.02
+
+    @staticmethod
     def _generate_candle(
-        self, timestamp: int, prev_close: float, volatility: float = 0.02
+        rng: random.Random, timestamp: int, prev_close: float, volatility: float
     ) -> Candle:
-        """Generate a single realistic candle."""
-        # Random walk with some volatility
-        change_pct = random.gauss(0, volatility)
-        open_price = prev_close * (1 + change_pct)
-
-        # Generate high/low with realistic ranges
-        high_change = abs(random.gauss(0, volatility / 2))
-        low_change = abs(random.gauss(0, volatility / 2))
-
-        high = open_price * (1 + high_change)
-        low = open_price * (1 - low_change)
-
-        # Close somewhere between high and low
-        close = random.uniform(low, high)
-
-        # Volume with some randomness
-        base_volume = random.uniform(1_000_000, 10_000_000)
-        volume = int(base_volume * random.uniform(0.5, 1.5))
-
+        open_price = prev_close * (1 + rng.gauss(0, volatility))
+        high = open_price * (1 + abs(rng.gauss(0, volatility / 2)))
+        low = open_price * (1 - abs(rng.gauss(0, volatility / 2)))
+        close = rng.uniform(low, high)
+        volume = int(rng.uniform(1_000_000, 10_000_000) * rng.uniform(0.5, 1.5))
         return Candle(
             t=timestamp,
             o=round(open_price, 2),
@@ -74,61 +78,30 @@ class DemoAdapter(ProviderAdapter):
     async def get_historical_data(
         self, symbol: str, interval: Interval, limit: int = 200
     ) -> list[Candle]:
-        """
-        Generate realistic historical candle data.
+        seconds = _SECONDS_PER_CANDLE[interval]
+        rng = random.Random(f"{symbol.upper()}:{interval.value}:{limit}")
+        end_time = int(self._clock()) // seconds * seconds
+        timestamps = [end_time - i * seconds for i in range(limit)][::-1]
 
-        Creates a random walk with trends and volatility.
-        """
-        # Get base price for symbol
-        base_price = self._get_base_price(symbol)
+        volatility = self._volatility(seconds)
+        current_price = self._get_base_price(symbol) * rng.uniform(0.85, 1.0)
+        trend_direction = rng.choice([1, -1])
+        trend_strength = rng.uniform(0.0001, 0.0005)
 
-        # Calculate time delta based on interval
-        if interval == Interval.M15:
-            seconds_per_candle = 15 * 60
-            volatility = 0.005  # Lower volatility for shorter timeframes
-        elif interval == Interval.H1:
-            seconds_per_candle = 60 * 60
-            volatility = 0.01
-        else:  # D1
-            seconds_per_candle = 24 * 60 * 60
-            volatility = 0.02
-
-        # Generate timestamps (going backwards from now)
-        end_time = int(time.time())
-        timestamps = []
-        for i in range(limit):
-            t = end_time - (i * seconds_per_candle)
-            timestamps.append(t)
-        timestamps.reverse()  # Oldest first
-
-        # Generate candles with a slight upward trend
-        candles = []
-        current_price = base_price * random.uniform(0.85, 1.0)  # Start below current price
-
-        # Add a trend component
-        trend_direction = random.choice([1, -1])
-        trend_strength = random.uniform(0.0001, 0.0005)
-
+        candles: list[Candle] = []
         for timestamp in timestamps:
-            # Add trend to volatility
-            trending_volatility = volatility + (trend_direction * trend_strength)
-
-            candle = self._generate_candle(timestamp, current_price, trending_volatility)
+            candle = self._generate_candle(
+                rng, timestamp, current_price, volatility + trend_direction * trend_strength
+            )
             candles.append(candle)
             current_price = candle.c
-
-            # Occasionally reverse trend
-            if random.random() < 0.05:
+            if rng.random() < 0.05:
                 trend_direction *= -1
-
         return candles
 
     async def get_real_time_price(self, symbol: str) -> float:
-        """Get current mock price for symbol."""
-        base_price = self._get_base_price(symbol)
-        # Add small random variation
-        return round(base_price * random.uniform(0.995, 1.005), 2)
+        rng = random.Random(f"price:{symbol.upper()}:{int(self._clock()) // 5}")
+        return round(self._get_base_price(symbol) * rng.uniform(0.995, 1.005), 2)
 
-    async def close(self) -> Any:
-        """No cleanup needed for demo adapter."""
-        pass
+    async def close(self) -> None:
+        return None

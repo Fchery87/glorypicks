@@ -4,7 +4,11 @@ Each test gets an empty database. Session ids used by existing tests are
 registered so the signed-session check still recognizes them.
 """
 
+import os
 from collections.abc import Iterator
+
+# Settings are read when app.config is first imported, so set the environment first.
+os.environ["DEMO_MODE"] = "true"
 
 import pytest
 from fastapi.testclient import TestClient

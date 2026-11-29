@@ -35,7 +35,11 @@ def test_ict_map_accepts_interval_and_rr_bounds() -> None:
         assert client.get("/signal/AAPL/ict?min_rr=5.1").status_code == 422
 
 
-def test_withheld_trade_plan_does_not_expose_actionable_prices() -> None:
+OFF_HOURS_TIMESTAMP = 1_699_768_800  # Sunday 2023-11-12 06:00 UTC, outside every kill zone
+
+
+def test_withheld_trade_plan_does_not_expose_actionable_prices(monkeypatch) -> None:
+    monkeypatch.setattr(engine_module, "utc_timestamp", lambda: OFF_HOURS_TIMESTAMP)
     with TestClient(app) as client:
         data = client.get("/signal/AAPL/ict?min_rr=5.0").json()
 

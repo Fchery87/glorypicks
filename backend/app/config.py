@@ -14,6 +14,9 @@ class Settings(BaseSettings):
     PROVIDER_PRIORITY: str = "finnhub,alphavantage,binance"
     DEFAULT_PROVIDER: str = "finnhub"
 
+    # Serve deterministic synthetic data for every symbol. Never enable in production.
+    DEMO_MODE: bool = False
+
     # CORS Settings - FIXED: Changed from List[str] to str to avoid JSON parsing error
     ALLOWED_ORIGINS: str = "http://localhost:3000,http://localhost:3001"
 
