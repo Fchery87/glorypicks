@@ -1,31 +1,20 @@
 $ErrorActionPreference = "Continue"
 
 $repoRoot = Split-Path -Parent $PSScriptRoot
+$frontend = Join-Path $repoRoot "frontend"
+$backend = Join-Path $repoRoot "backend"
 $checks = @(
-    @{
-        Name = "frontend typecheck"
-        WorkingDirectory = Join-Path $repoRoot "frontend"
-        Command = "npm"
-        Arguments = @("run", "typecheck")
-    },
-    @{
-        Name = "frontend tests"
-        WorkingDirectory = Join-Path $repoRoot "frontend"
-        Command = "npm"
-        Arguments = @("test")
-    },
-    @{
-        Name = "frontend production build"
-        WorkingDirectory = Join-Path $repoRoot "frontend"
-        Command = "npm"
-        Arguments = @("run", "build")
-    },
-    @{
-        Name = "backend tests"
-        WorkingDirectory = Join-Path $repoRoot "backend"
-        Command = "python"
-        Arguments = @("-m", "pytest", "-q", "-p", "no:cacheprovider")
-    }
+    @{ Name = "frontend lint";        WorkingDirectory = $frontend; Command = "pnpm"; Arguments = @("lint") },
+    @{ Name = "frontend format";      WorkingDirectory = $frontend; Command = "pnpm"; Arguments = @("format:check") },
+    @{ Name = "frontend typecheck";   WorkingDirectory = $frontend; Command = "pnpm"; Arguments = @("typecheck") },
+    @{ Name = "frontend tests";       WorkingDirectory = $frontend; Command = "pnpm"; Arguments = @("test") },
+    @{ Name = "frontend audit";       WorkingDirectory = $frontend; Command = "pnpm"; Arguments = @("audit", "--prod", "--audit-level", "high") },
+    @{ Name = "frontend build";       WorkingDirectory = $frontend; Command = "pnpm"; Arguments = @("build") },
+    @{ Name = "backend lint";         WorkingDirectory = $backend;  Command = "uv";   Arguments = @("run", "ruff", "check", "app", "tests") },
+    @{ Name = "backend format";       WorkingDirectory = $backend;  Command = "uv";   Arguments = @("run", "ruff", "format", "--check", "app", "tests") },
+    @{ Name = "backend typecheck";    WorkingDirectory = $backend;  Command = "uv";   Arguments = @("run", "mypy", "app") },
+    @{ Name = "backend tests";        WorkingDirectory = $backend;  Command = "uv";   Arguments = @("run", "pytest", "-q", "-p", "no:cacheprovider") },
+    @{ Name = "backend audit";        WorkingDirectory = $backend;  Command = "uv";   Arguments = @("run", "pip-audit") }
 )
 
 $results = @()
