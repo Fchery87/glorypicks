@@ -2,7 +2,7 @@
 
 > **Repository note (2026-11-27):** Task 13 was executed as a cleanup in which the stale root status/summary documents and the original planning scaffold were **deleted** (still recoverable from git history) rather than moved to `docs/archive/`. `SECURITY.md` and `QUICKSTART.md` were also removed because their claims were stale; `README.md` and `AGENTS.md` now carry the current setup and security status. The rest of this plan remains the implementation source of truth for Phase A.
 
-> **Status (2026-11-28):** Tasks 1-4 are complete on `main`: PR #1 merged, uv and pnpm toolchains are in place, and the backend static gate is green. Task 5 is complete on `feat/phase-a-demo-mode`; Task 6 is next and later tasks remain unchecked.
+> **Status (2026-11-28):** Tasks 1-4 are complete on `main`: PR #1 merged, uv and pnpm toolchains are in place, and the backend static gate is green. Tasks 5 and 6 are complete on `feat/phase-a-demo-mode`: deterministic demo data sits behind `DEMO_MODE`, one market-data service reports provenance, and missing data returns 503 `provider_unavailable` instead of synthetic candles. Task 7 is next and later tasks remain unchecked.
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
@@ -837,7 +837,7 @@ Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
   - `SignalEngine.generate_ict_map(..., source: DataSource)`
   - Response fields `HistoricalDataResponse.source`, `ICTMapResponse.source` and `SignalResponse.data_sources`.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 Create `backend/tests/test_market_data.py`:
 
@@ -932,12 +932,12 @@ def test_cached_candles_keep_their_source() -> None:
     assert cached.source == "finnhub"
 ```
 
-- [ ] **Step 2: Run them to make sure they fail**
+- [x] **Step 2: Run them to make sure they fail**
 
 Run: `uv run pytest tests/test_market_data.py -v`
 Expected: FAIL with `ImportError: cannot import name 'CandleFetch' from 'app.models'`.
 
-- [ ] **Step 3: Add the models**
+- [x] **Step 3: Add the models**
 
 In `backend/app/models/__init__.py`:
 
@@ -967,7 +967,7 @@ class CandleFetch(BaseModel):
     )
 ```
 
-- [ ] **Step 4: Give every adapter a `close`**
+- [x] **Step 4: Give every adapter a `close`**
 
 In `backend/app/adapters/base.py`, add this concrete method to `ProviderAdapter`:
 
@@ -977,7 +977,7 @@ In `backend/app/adapters/base.py`, add this concrete method to `ProviderAdapter`
         return None
 ```
 
-- [ ] **Step 5: Store the source in the candle cache**
+- [x] **Step 5: Store the source in the candle cache**
 
 In `backend/app/utils/cache.py`:
 
@@ -986,7 +986,7 @@ In `backend/app/utils/cache.py`:
 3. Change `get_candles` to return `CandleFetch | None` and unpack `fetch, timestamp = ...`, returning `fetch`.
 4. Change `set_candles(self, symbol: str, interval: Interval, fetch: CandleFetch) -> None` and store `(fetch, utc_now())`.
 
-- [ ] **Step 6: Create the service**
+- [x] **Step 6: Create the service**
 
 Create `backend/app/services/market_data.py`:
 
@@ -1067,7 +1067,7 @@ async def fetch_candles(
     raise ProviderUnavailableError(symbol)
 ```
 
-- [ ] **Step 7: Map the error to 503**
+- [x] **Step 7: Map the error to 503**
 
 In `backend/app/main.py`, add `from app.services.market_data import ProviderUnavailableError` with the other `app.` imports. Add this handler above `global_exception_handler`:
 
@@ -1082,7 +1082,7 @@ async def provider_unavailable_handler(
     )
 ```
 
-- [ ] **Step 8: Rewrite the data router**
+- [x] **Step 8: Rewrite the data router**
 
 Replace the whole of `backend/app/routers/data.py` with:
 
@@ -1123,7 +1123,7 @@ async def get_historical_data(
     )
 ```
 
-- [ ] **Step 9: Rewrite the signal and ICT routes**
+- [x] **Step 9: Rewrite the signal and ICT routes**
 
 In `backend/app/routers/signal.py`:
 
@@ -1223,11 +1223,11 @@ and change its return annotation to `-> SignalResponse`.
         raise HTTPException(status_code=500, detail="Error generating ICT analysis")
 ```
 
-- [ ] **Step 10: Thread `source` through the engine**
+- [x] **Step 10: Thread `source` through the engine**
 
 In `backend/app/engine/__init__.py`, add `DataSource` to the `app.models` import. Add a `source: DataSource` keyword parameter to `generate_ict_map` after `min_rr: float = 1.5,`. Pass `source=source,` to `ICTMapResponse(...)`. Then run `grep -rn "generate_ict_map(" app tests` and add `source=` to any other caller.
 
-- [ ] **Step 11: Point the WebSocket at the service**
+- [x] **Step 11: Point the WebSocket at the service**
 
 In `backend/app/routers/websocket.py`:
 
@@ -1258,17 +1258,17 @@ async def fallback_polling_stream(websocket: WebSocket, symbol: str) -> None:
         logger.error(f"Fallback polling error for {symbol}: {e}")
 ```
 
-- [ ] **Step 12: Run the tests**
+- [x] **Step 12: Run the tests**
 
 Run: `uv run pytest -q`
-Expected: 80 passed (72 + 8).
+Expected: 80 passed (72 + 8). Actual on 2026-11-28: 85 passed, because the suite held 77 tests before this task rather than the stale 72.
 
-- [ ] **Step 13: Static checks**
+- [x] **Step 13: Static checks**
 
 Run: `uv run ruff format app tests && uv run ruff check app tests && uv run mypy app/`
 Expected: clean.
 
-- [ ] **Step 14: Live check without demo mode**
+- [x] **Step 14: Live check without demo mode**
 
 ```bash
 DEMO_MODE=false FINNHUB_API_KEY= ALPHAVANTAGE_API_KEY= uv run uvicorn app.main:app --port 8123
@@ -1277,7 +1277,7 @@ curl -s -w "\n%{http_code}\n" "http://localhost:8123/data?symbol=AAPL&interval=1
 
 Expected: the body `{"detail":"Market data is temporarily unavailable for AAPL.","code":"provider_unavailable"}` and status `503`. Stop the server. Restart it with `DEMO_MODE=true` and repeat the curl. Expected: `200`, and the body contains `"source":"demo"`.
 
-- [ ] **Step 15: Commit**
+- [x] **Step 15: Commit**
 
 ```bash
 git add app tests

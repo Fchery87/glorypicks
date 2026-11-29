@@ -6,7 +6,7 @@ Read this first. It is the source of truth for how to work in this repo. Keep it
 
 GloryPicks is a real-time trading-signals dashboard for retail discretionary traders who use ICT (Inner Circle Trader) and Smart Money Concepts methods. It detects ICT structures from candles, blends them into a multi-timeframe signal (Swing or Scalp style), builds an ICT Map and a Trade Plan that is withheld unless its gates pass, streams prices and alerts over WebSockets, and keeps a trade journal.
 
-What matters most right now: making it enterprise ready. The direction is set in `docs/superpowers/specs/2026-10-04-enterprise-readiness-design.md`, the evidence is in `docs/ENTERPRISE_READINESS_REVIEW_2026-10.md`, and the active plan is `docs/superpowers/plans/2026-10-04-phase-a-stabilize.md`. Phase A Tasks 1 to 4 are on `main` (commit, uv, pnpm, static gate). Task 5 (deterministic demo data behind `DEMO_MODE`) is complete on `feat/phase-a-demo-mode`; Task 6 (data provenance and 503) is next, and later tasks such as rate limits and container fixes are not on `main` yet.
+What matters most right now: making it enterprise ready. The direction is set in `docs/superpowers/specs/2026-10-04-enterprise-readiness-design.md`, the evidence is in `docs/ENTERPRISE_READINESS_REVIEW_2026-10.md`, and the active plan is `docs/superpowers/plans/2026-10-04-phase-a-stabilize.md`. Phase A Tasks 1 to 4 are on `main` (commit, uv, pnpm, static gate). Tasks 5 and 6 (deterministic demo data behind `DEMO_MODE`, then one market-data service with provenance and a 503 failure contract) are complete on `feat/phase-a-demo-mode`; Task 7 is next, and later tasks such as rate limits and container fixes are not on `main` yet.
 
 ## Stack
 
@@ -107,7 +107,7 @@ Never do these without a human's explicit yes:
 - Commit secrets, credentials, or personal data.
 - Commit a `.env` file, or put a real `SESSION_SECRET` or provider key anywhere in the repo. This repo is public.
 - Change ICT detection logic or Trade Plan gating rules outside a spec that calls for it.
-- Present synthetic `DemoAdapter` data as real market data, or widen the demo fallback. Review finding C1 says it is already a silent fallback; fixing that is Phase A Tasks 5 and 6.
+- Present synthetic `DemoAdapter` data as real market data, or widen the demo fallback. Synthetic candles are only reachable through `DEMO_MODE`, and every response carries its `source`; keep it that way.
 - Edit `.audit/`, `.harness/` or `memories/`; other agent tools write those files.
 - Change the CI workflows in a way that makes the gate weaker.
 
