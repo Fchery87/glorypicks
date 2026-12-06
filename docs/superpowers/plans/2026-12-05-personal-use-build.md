@@ -29,23 +29,28 @@ create a second catalog backlog. Use the existing illustrative snapshot and
 `index` classification unless the owner chooses different values; sourcing a
 larger list does not block the rest of the build.
 
-**Starting evidence (`eeb0d43`):** the local script passed 11/11 checks,
-including 237 backend tests, 71 frontend tests and the production frontend
-build. The local frontend ran under Node 22 with exFAT install warnings; verify
-on Node 24 with a clean install in CI. PR #3's checks applied to a different
-branch. This revision has no recorded live API, Compose or current-PR gate.
+**Catalog completion evidence (`2ebba80`):** tickets 03–08 are implemented.
+The final local gate before operations work passed all 11 checks, including 255
+backend tests, 71 frontend tests, both audits, and the production frontend build.
+The local frontend ran under Node 22 with exFAT install warnings; verify on Node
+24 with a clean install in CI.
 
 ## Task list
 
-1. Resolve the catalog contract decisions.
-2. Wire provider catalog fetchers into runtime.
-3. Correct catalog ordering and dynamic live-data capability.
-4. Finish frontend asset-class filters and listing-only badges.
-5. Add catalog regression coverage and close the catalog ticket set.
-6. Run and record the Phase A local, live API, Docker, and CI gates.
-7. Add a private two-session smoke check and document session use.
-8. Add safe SQLite backup and restore commands.
-9. Refresh private-use setup, operations, and completion documentation.
+1. Resolve the catalog contract decisions. **Complete.**
+2. Wire provider catalog fetchers into runtime. **Complete.**
+3. Correct catalog ordering and dynamic live-data capability. **Complete.**
+4. Finish frontend asset-class filters and listing-only badges. **Complete.**
+5. Add catalog regression coverage and close the catalog ticket set. **Complete.**
+6. Run and record the Phase A local, live API, Docker, and CI gates. Local gate
+   is complete; live API, Docker, and current-branch CI evidence remain.
+7. Add a private two-session smoke check and document session use. Implementation
+   and automated checks are complete; live two-browser alert delivery remains.
+8. Add safe SQLite backup and restore commands. **Implementation and smoke tests
+   complete.**
+9. Refresh private-use setup, operations, and completion documentation. Core
+   setup, sessions, backup/restore, and Compose persistence documentation are
+   complete; private-network click-through remains.
 10. Run final Shipwright review and handoff.
 
 ## Task details
@@ -204,8 +209,9 @@ seams, with no live provider calls in tests.
    verify the stricter signal limit returns `429`.
 3. Before the Compose gate, provide a writable, persistent SQLite data directory
    for the non-root backend and pass a private `SESSION_SECRET` via configuration.
-   Compose currently provides neither. Use a disposable volume: create a journal
-   entry, recreate the backend, then read the same entry from the same profile.
+    Compose now provides a named SQLite volume and explicit `DATABASE_PATH` and
+    `SESSION_SECRET` configuration. Use a disposable volume: create a journal
+    entry, recreate the backend, then read the same entry from the same profile.
    Check container health and users as well; `/health` alone does not write data.
 4. With owner approval, create or update the PR for the current branch and confirm GitHub checks.
 5. Record the exact commands and results in the audit trail only after all gate
@@ -220,6 +226,12 @@ evidence keeps the gate open and does not block independent session or backup wo
 ### Task 7: Verify two private sessions
 
 **Depends on:** none; use disposable profiles and a temporary on-disk database.
+
+**Status:** implementation complete. REST callers now resume only with signed
+tokens; raw IDs cannot claim an existing session. WebSockets accept a signed
+`session_token` for private alert delivery and ignore raw `session_id` identity
+claims. Automated coverage includes foreign-record isolation, raw-ID rejection,
+valid/invalid WebSocket scoping, and persistence after reopening SQLite.
 
 **Files:**
 
@@ -249,6 +261,10 @@ evidence keeps the gate open and does not block independent session or backup wo
 ### Task 8: Add safe SQLite backup and restore
 
 **Depends on:** none; use disposable fixture data.
+
+**Status:** implementation complete. `scripts/backup_glorypicks.py` uses
+SQLite's online backup API and `scripts/restore_glorypicks.py` validates and
+atomically restores to a separate target without overwriting by default.
 
 **Files:**
 
@@ -343,9 +359,8 @@ Each enhancement needs its own spec and acceptance criteria before implementatio
 Use Shipwright `build-ticket` and `verify-live` for implementation, `security-pass`
 for the session and backup boundaries, and `review-change` before owner handoff.
 
-1. Start with Tasks 1–3 and review the catalog contract.
-2. Execute Tasks 4–5 as the frontend/backend catalog batch.
-3. Execute Task 6 only when the catalog branch is green.
-4. Execute Tasks 7–9 as the personal operations batch.
-5. Finish with Task 10 and obtain owner approval before any merge or release
+1. Catalog Tasks 1–5 are complete on `main`.
+2. Operations Tasks 7–9 are implemented on the current operations branch.
+3. Run Task 6's live API, Docker, and CI evidence on suitable environments.
+4. Finish with Task 10 and obtain owner approval before any merge or release
    action.

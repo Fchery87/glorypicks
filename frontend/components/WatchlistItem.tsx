@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { useStore } from '@/lib/store';
-import { getSessionId } from '@/lib/session';
+import { apiFetch } from '@/lib/session';
 import { Badge } from '@/components/ui/badge';
 import { Progress } from '@/components/ui/progress';
 import { Button } from '@/components/ui/button';
@@ -84,13 +84,8 @@ export function WatchlistItem({ watchlistId }: WatchlistItemProps) {
       try {
         const signalPromises = watchlist.symbols.map(async (symbol) => {
           try {
-            const response = await fetch(
-              `http://localhost:8000/signal?symbol=${encodeURIComponent(symbol)}`,
-              {
-                headers: {
-                  'X-Session-ID': getSessionId(),
-                },
-              }
+            const response = await apiFetch(
+              `http://localhost:8000/signal?symbol=${encodeURIComponent(symbol)}`
             );
 
             if (response.ok) {
@@ -145,7 +140,7 @@ export function WatchlistItem({ watchlistId }: WatchlistItemProps) {
 
   const handleRemoveSymbol = async (symbolToRemove: string) => {
     try {
-      const response = await fetch(
+      const response = await apiFetch(
         (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000') +
           '/watchlist/' +
           watchlistId +
@@ -153,7 +148,6 @@ export function WatchlistItem({ watchlistId }: WatchlistItemProps) {
           symbolToRemove,
         {
           method: 'DELETE',
-          headers: { 'X-Session-ID': getSessionId() },
         }
       );
 
@@ -212,7 +206,7 @@ export function WatchlistItem({ watchlistId }: WatchlistItemProps) {
     setIsAddingLoading(true);
 
     try {
-      const response = await fetch(
+      const response = await apiFetch(
         (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000') +
           '/watchlist/' +
           watchlistId +
@@ -220,9 +214,6 @@ export function WatchlistItem({ watchlistId }: WatchlistItemProps) {
           symbol,
         {
           method: 'POST',
-          headers: {
-            'X-Session-ID': getSessionId(),
-          },
         }
       );
 

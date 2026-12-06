@@ -59,6 +59,9 @@ documented backup and restore, and a repeatable green verification gate.
 - Given the backend restarts, when either session returns, then SQLite-backed
   journal, watchlist, alert, recent-symbol, and signal-history data remains
   available.
+- Existing browser sessions resume with a signed token; raw session IDs cannot
+  claim an existing user's records. WebSocket alert events are delivered only
+  to sockets presenting a valid signed session token.
 
 ### 4. As a private user, I want the application to be easy to run
 
@@ -71,6 +74,8 @@ documented backup and restore, and a repeatable green verification gate.
 - Given a disposable Compose deployment, when either user writes a journal entry
   and the backend container is recreated with the same data volume and signing
   secret, then that user's browser can still retrieve the entry.
+- Compose mounts a persistent SQLite data volume and passes `DATABASE_PATH` and a
+  private `SESSION_SECRET` to the non-root backend process.
 - Given the environment has no provider keys, when local development needs sample
   data, then enabling `DEMO_MODE=true` is sufficient and the UI labels the data.
 
@@ -83,6 +88,8 @@ documented backup and restore, and a repeatable green verification gate.
   including the latest committed change while SQLite was using WAL.
 - Given a backup or restore fails, then the command exits non-zero and leaves the
   original database untouched.
+- Backup and restore use SQLite's online backup API, validate integrity, and
+  refuse accidental destination overwrites.
 
 ### 6. As the owner, I want confidence before calling the private build complete
 

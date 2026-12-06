@@ -9,10 +9,14 @@ services:
       FINNHUB_API_KEY: ${FINNHUB_API_KEY:-}
       ALPHAVANTAGE_API_KEY: ${ALPHAVANTAGE_API_KEY:-}
       DEMO_MODE: ${DEMO_MODE:-false}
+      DATABASE_PATH: /data/glorypicks.db
+      SESSION_SECRET: ${SESSION_SECRET:?Set SESSION_SECRET before starting Compose}
       ALLOWED_ORIGINS: http://localhost:3000
       LOG_LEVEL: info
       CACHE_ENABLED: "true"
       CACHE_TTL_SECONDS: "300"
+    volumes:
+      - glorypicks-data:/data
     restart: unless-stopped
 
   frontend:
@@ -28,3 +32,6 @@ services:
       backend:
         condition: service_healthy
     restart: unless-stopped
+
+volumes:
+  glorypicks-data:

@@ -17,6 +17,7 @@ def test_premium_prefix_no_longer_grants_premium() -> None:
 def test_granted_session_is_premium() -> None:
     with TestClient(app) as client:
         body = client.get(
-            "/journal/tier-limits", headers={"X-Session-ID": "premium_review_filters"}
+            "/journal/tier-limits",
+            headers={"X-Session-Token": issue_token("premium_review_filters")},
         ).json()
     assert body["is_premium"] is True

@@ -21,7 +21,7 @@ import {
   Sparkles,
   Pencil,
 } from 'lucide-react';
-import { getSessionId } from '@/lib/session';
+import { apiFetch } from '@/lib/session';
 import type { Watchlist } from '@/types';
 import { getAlertHistory, getAlertStats } from '@/lib/alertApi';
 import type { AlertStats, AlertTriggered } from '@/types';
@@ -48,14 +48,10 @@ const WatchlistSection = ({ watchlist }: { watchlist: Watchlist }) => {
     }
 
     try {
-      const response = await fetch(
+      const response = await apiFetch(
         (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000') + '/watchlist/' + watchlist.id,
         {
           method: 'PUT',
-          headers: {
-            'Content-Type': 'application/json',
-            'X-Session-ID': getSessionId(),
-          },
           body: JSON.stringify({ name }),
         }
       );
@@ -77,11 +73,10 @@ const WatchlistSection = ({ watchlist }: { watchlist: Watchlist }) => {
   const handleDelete = async () => {
     setIsDeleting(true);
     try {
-      await fetch(
+      await apiFetch(
         (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000') + '/watchlist/' + watchlist.id,
         {
           method: 'DELETE',
-          headers: { 'X-Session-ID': getSessionId() },
         }
       );
     } catch {
@@ -218,14 +213,10 @@ export function Sidebar({ className, style }: SidebarProps) {
 
     // Try backend first
     try {
-      const response = await fetch(
+      const response = await apiFetch(
         (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000') + '/watchlist',
         {
           method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'X-Session-ID': getSessionId(),
-          },
           body: JSON.stringify({ name, symbols: [] }),
         }
       );

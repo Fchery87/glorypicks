@@ -67,12 +67,19 @@ Docker builds both services from their Dockerfiles. It does not require a local 
 ```bash
 cp backend/.env.example backend/.env
 cp frontend/.env.example frontend/.env.local
+# PowerShell: $env:SESSION_SECRET = 'replace-with-a-private-random-secret'
 docker compose up --build
 ```
 
 - **Frontend**: http://localhost:3000
 - **Backend API**: http://localhost:8000
 - **API Docs**: http://localhost:8000/docs
+
+Compose stores SQLite data in the named `glorypicks-data` volume. Set a long,
+private `SESSION_SECRET` before startup; changing it invalidates existing browser
+sessions. To let a partner connect from another device on a private network,
+replace the localhost frontend/API URLs with the host's private address and add
+that frontend origin to `ALLOWED_ORIGINS`.
 
 ### Option 2: Local Development
 
@@ -95,6 +102,21 @@ pnpm dev
 ```
 
 The frontend is available at http://localhost:3000. Provider keys in `backend/.env` are optional; without them, data requests return `503 provider_unavailable` unless `DEMO_MODE=true`.
+
+### Backup and restore
+
+Back up the live database with SQLite's online backup API; this is safe while
+the backend is using WAL:
+
+```bash
+python scripts/backup_glorypicks.py backend/data/glorypicks.db backups/glorypicks-$(Get-Date -Format yyyyMMdd-HHmmss).db
+python scripts/restore_glorypicks.py backups/glorypicks-20261206-120000.db restored/glorypicks.db
+```
+
+The restore command refuses to overwrite an existing destination unless
+`--overwrite` is supplied. Keep backups on a separate private disk and test a
+restore periodically. For Compose, stop the stack or use the mounted volume's
+database path as the source.
 
 ---
 

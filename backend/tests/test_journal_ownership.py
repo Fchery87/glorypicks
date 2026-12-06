@@ -2,6 +2,7 @@
 
 from fastapi.testclient import TestClient
 
+from app.auth import issue_token
 from app.main import app
 
 TRADE_REQUEST = {
@@ -14,8 +15,8 @@ TRADE_REQUEST = {
 
 def test_journal_trade_isolated_between_sessions() -> None:
     """A session cannot read or mutate another session's trade."""
-    owner_headers = {"X-Session-ID": "journal-owner"}
-    other_headers = {"X-Session-ID": "journal-other"}
+    owner_headers = {"X-Session-Token": issue_token("journal-owner")}
+    other_headers = {"X-Session-Token": issue_token("journal-other")}
 
     with TestClient(app) as client:
         create_response = client.post("/journal/trades", json=TRADE_REQUEST, headers=owner_headers)
@@ -51,7 +52,7 @@ def test_journal_trade_isolated_between_sessions() -> None:
 
 def test_journal_owner_can_update_close_and_delete_trade() -> None:
     """Ownership checks do not block the owning session's mutations."""
-    owner_headers = {"X-Session-ID": "journal-owner-mutations"}
+    owner_headers = {"X-Session-Token": issue_token("journal-owner-mutations")}
 
     with TestClient(app) as client:
         trade_id = client.post("/journal/trades", json=TRADE_REQUEST, headers=owner_headers).json()[

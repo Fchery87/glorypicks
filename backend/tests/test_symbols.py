@@ -2,6 +2,7 @@
 
 from fastapi.testclient import TestClient
 
+from app.auth import issue_token
 from app.main import app
 from app.models import AssetClass
 from app.models.symbol import SymbolMetadata
@@ -59,15 +60,25 @@ def test_search_accepts_every_asset_class_and_orders_by_class_then_symbol() -> N
 def test_recent_symbols_are_session_scoped_and_normalized() -> None:
     client = TestClient(app)
     assert (
-        client.post("/symbols/recent/aapl", headers={"X-Session-ID": "one"}).json()["symbol"]
+        client.post("/symbols/recent/aapl", headers={"X-Session-Token": issue_token("one")}).json()[
+            "symbol"
+        ]
         == "AAPL"
     )
-    assert client.get("/symbols/recent", headers={"X-Session-ID": "two"}).json() == []
     assert (
-        client.get("/symbols/recent", headers={"X-Session-ID": "one"}).json()[0]["symbol"] == "AAPL"
+        client.get("/symbols/recent", headers={"X-Session-Token": issue_token("two")}).json() == []
     )
     assert (
-        client.post("/symbols/recent/unknown", headers={"X-Session-ID": "one"}).status_code == 404
+        client.get("/symbols/recent", headers={"X-Session-Token": issue_token("one")}).json()[0][
+            "symbol"
+        ]
+        == "AAPL"
+    )
+    assert (
+        client.post(
+            "/symbols/recent/unknown", headers={"X-Session-Token": issue_token("one")}
+        ).status_code
+        == 404
     )
 
 
@@ -79,11 +90,18 @@ def test_recent_drops_symbols_removed_after_catalog_refresh(monkeypatch) -> None
     )
     monkeypatch.setattr(symbols_router, "service", replacement)
     client = TestClient(app)
-    assert client.post("/symbols/recent/VANISH", headers={"X-Session-ID": "one"}).status_code == 200
+    assert (
+        client.post(
+            "/symbols/recent/VANISH", headers={"X-Session-Token": issue_token("one")}
+        ).status_code
+        == 200
+    )
 
     replacement._fetchers = {"finnhub": lambda: []}
     replacement._clock = lambda: 1.0
-    assert client.get("/symbols/recent", headers={"X-Session-ID": "one"}).json() == []
+    assert (
+        client.get("/symbols/recent", headers={"X-Session-Token": issue_token("one")}).json() == []
+    )
 
 
 def test_trending_and_routes() -> None:

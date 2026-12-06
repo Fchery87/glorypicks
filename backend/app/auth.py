@@ -1,8 +1,8 @@
 """Server-issued session tokens.
 
-The browser may send a token it already holds. It cannot choose the session id.
-Local tests and the current frontend send a raw id. Those are accepted once,
-stored, and returned as a signed token in X-Session-Token.
+Existing identities can only be resumed with a server-signed token. A missing
+or invalid credential starts a new server-issued session; raw client-selected
+IDs are never used as identity proof.
 """
 
 from __future__ import annotations
@@ -51,23 +51,6 @@ def read_token(token: str) -> str | None:
     return session_id
 
 
-def _accept_legacy_id(raw_id: str) -> str | None:
-    """Accept a raw id only when this server has already stored it.
-
-    The first request from the current frontend sends `session_<time>_<random>`.
-    That value is stored once. A later request must send the signed token from
-    X-Session-Token. An unknown raw id is rejected so a caller cannot claim it.
-    """
-    if not raw_id or len(raw_id) > 128 or any(char.isspace() for char in raw_id):
-        return None
-    if get_database().session_exists(raw_id):
-        return raw_id
-    if raw_id.startswith("session_"):
-        get_database().remember_session(raw_id, utc_iso_z())
-        return raw_id
-    return None
-
-
 def get_session_id(
     request: Request,
     response: Response,
@@ -76,8 +59,6 @@ def get_session_id(
 ) -> str:
     """Resolve the caller to a server-known session and refresh its token."""
     session_id = read_token(x_session_token) if x_session_token else None
-    if session_id is None and x_session_id:
-        session_id = read_token(x_session_id) or _accept_legacy_id(x_session_id)
     if session_id is None:
         session_id = str(uuid.uuid4())
     response.headers[_TOKEN_HEADER] = issue_token(session_id)

@@ -2,6 +2,7 @@
 
 from fastapi.testclient import TestClient
 
+from app.auth import issue_token
 from app.main import app
 
 
@@ -19,7 +20,7 @@ def _trade(symbol: str, direction: str = "long") -> dict:
 
 def test_create_captures_review_metadata_and_signal_history() -> None:
     """Trade creation stores detached checklist, snapshot, and initial signal data."""
-    headers = {"X-Session-ID": "premium-review-capture"}
+    headers = {"X-Session-Token": issue_token("premium-review-capture")}
     payload = {
         **_trade("AAPL"),
         "linked_signal_id": "signal-123",
@@ -58,8 +59,8 @@ def test_create_captures_review_metadata_and_signal_history() -> None:
 
 def test_signal_history_is_owner_scoped_and_idempotent() -> None:
     """Signal observations append once and cannot be written through another session."""
-    owner_headers = {"X-Session-ID": "premium-review-signal-owner"}
-    other_headers = {"X-Session-ID": "premium-review-signal-other"}
+    owner_headers = {"X-Session-Token": issue_token("premium-review-signal-owner")}
+    other_headers = {"X-Session-Token": issue_token("premium-review-signal-other")}
     request = {
         "symbol": "AAPL",
         "recommendation": "Buy",
@@ -97,7 +98,7 @@ def test_signal_history_is_owner_scoped_and_idempotent() -> None:
 
 def test_journal_filters_and_review_metrics_share_scope() -> None:
     """Direction, timeframe, emotion, tags, and P&L filters affect metrics consistently."""
-    headers = {"X-Session-ID": "premium_review_filters"}
+    headers = {"X-Session-Token": issue_token("premium_review_filters")}
 
     with TestClient(app) as client:
         winning = client.post(

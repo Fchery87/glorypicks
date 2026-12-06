@@ -23,6 +23,10 @@ export function getSessionId(): string {
   return sessionId;
 }
 
+export function getSessionToken(): string | null {
+  return localStorage.getItem(SESSION_TOKEN_KEY);
+}
+
 export function rememberSessionToken(response: Response): void {
   const token = response.headers.get('X-Session-Token');
   if (token) {

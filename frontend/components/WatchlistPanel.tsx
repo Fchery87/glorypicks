@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { useStore } from '@/lib/store';
-import { getSessionId } from '@/lib/session';
+import { apiFetch } from '@/lib/session';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -43,12 +43,8 @@ export function WatchlistPanel() {
     setIsCreatingLoading(true);
 
     try {
-      const response = await fetch('http://localhost:8000/watchlist', {
+      const response = await apiFetch('http://localhost:8000/watchlist', {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'X-Session-ID': getSessionId(),
-        },
         body: JSON.stringify({
           name: newWatchlistName,
           symbols: [],
@@ -79,11 +75,8 @@ export function WatchlistPanel() {
     }
 
     try {
-      const response = await fetch(`http://localhost:8000/watchlist/${watchlistId}`, {
+      const response = await apiFetch(`http://localhost:8000/watchlist/${watchlistId}`, {
         method: 'DELETE',
-        headers: {
-          'X-Session-ID': getSessionId(),
-        },
       });
 
       if (response.ok) {

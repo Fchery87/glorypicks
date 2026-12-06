@@ -5,6 +5,7 @@ import io
 
 from fastapi.testclient import TestClient
 
+from app.auth import issue_token
 from app.main import app
 
 CSV_HEADER = (
@@ -24,7 +25,7 @@ def test_import_reports_valid_and_invalid_rows() -> None:
         response = client.post(
             "/journal/trades/import",
             files={"file": ("trades.csv", content.encode(), "text/csv")},
-            headers={"X-Session-ID": "journal-import-user"},
+            headers={"X-Session-Token": issue_token("journal-import-user")},
         )
 
     assert response.status_code == 200
@@ -47,7 +48,7 @@ def test_import_rejects_internal_or_unknown_columns() -> None:
         response = client.post(
             "/journal/trades/import",
             files={"file": ("trades.csv", content.encode(), "text/csv")},
-            headers={"X-Session-ID": "journal-import-columns"},
+            headers={"X-Session-Token": issue_token("journal-import-columns")},
         )
 
     assert response.status_code == 400
@@ -56,7 +57,7 @@ def test_import_rejects_internal_or_unknown_columns() -> None:
 
 def test_import_reports_rows_rejected_by_free_tier_limit() -> None:
     """Import preserves accepted rows when later rows exceed the user's quota."""
-    headers = {"X-Session-ID": "journal-import-quota"}
+    headers = {"X-Session-Token": issue_token("journal-import-quota")}
     trade = {
         "symbol": "AAPL",
         "direction": "long",
@@ -85,8 +86,8 @@ def test_import_reports_rows_rejected_by_free_tier_limit() -> None:
 
 def test_export_requires_premium_and_is_session_scoped() -> None:
     """Premium export contains the owner trade but never another session's trade."""
-    owner_headers = {"X-Session-ID": "premium_journal-export-owner"}
-    other_headers = {"X-Session-ID": "premium_journal-export-other"}
+    owner_headers = {"X-Session-Token": issue_token("premium_journal-export-owner")}
+    other_headers = {"X-Session-Token": issue_token("premium_journal-export-other")}
     trade = {
         "symbol": "AAPL",
         "direction": "long",
@@ -107,7 +108,8 @@ def test_export_requires_premium_and_is_session_scoped() -> None:
 
         export_response = client.get("/journal/trades/export", headers=owner_headers)
         free_response = client.get(
-            "/journal/trades/export", headers={"X-Session-ID": "free-journal-export"}
+            "/journal/trades/export",
+            headers={"X-Session-Token": issue_token("free-journal-export")},
         )
 
     assert export_response.status_code == 200

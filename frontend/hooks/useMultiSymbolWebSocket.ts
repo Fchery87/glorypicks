@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { getSessionId } from '@/lib/session';
+import { getSessionToken } from '@/lib/session';
 import type { Signal, WebSocketMessage } from '@/types';
 
 const WS_URL = process.env.NEXT_PUBLIC_WS_URL || 'ws://localhost:8000';
@@ -20,7 +20,8 @@ export interface MultiSymbolWebSocketOptions {
 export function buildMultiSymbolWebSocketUrl(symbols: string[], baseUrl = WS_URL): string {
   const url = new URL(`${baseUrl.replace(/\/$/, '')}/ws`);
   url.searchParams.set('symbols', symbols.join(','));
-  url.searchParams.set('session_id', getSessionId());
+  const sessionToken = getSessionToken();
+  if (sessionToken) url.searchParams.set('session_token', sessionToken);
   return url.toString().replace(/^http/, 'ws');
 }
 

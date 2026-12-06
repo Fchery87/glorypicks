@@ -13,6 +13,7 @@ from app.adapters import deriv_symbols
 from app.adapters.binance_ws import binance_ws_manager
 from app.adapters.deriv_ws import deriv_ws_manager
 from app.adapters.finnhub_ws import finnhub_ws_manager
+from app.auth import read_token
 from app.config import settings
 from app.models import Interval, Signal
 from app.routers.signal import compute_signal
@@ -154,19 +155,20 @@ async def setup_provider_stream(
             update_symbol = str(data.get("symbol") or symbol).upper()
             await manager.broadcast_to_symbol(update_symbol, data)
             if data.get("type") == "price" and data.get("price") is not None:
-                triggered_alerts = alert_service.check_price(
-                    update_symbol,
-                    float(data["price"]),
-                    user_id=session_id,
-                )
-                for triggered in triggered_alerts:
-                    await websocket.send_json(
-                        {
-                            "type": "alert_triggered",
-                            "symbol": update_symbol,
-                            "payload": triggered.model_dump(),
-                        }
+                if session_id is not None:
+                    triggered_alerts = alert_service.check_price(
+                        update_symbol,
+                        float(data["price"]),
+                        user_id=session_id,
                     )
+                    for triggered in triggered_alerts:
+                        await websocket.send_json(
+                            {
+                                "type": "alert_triggered",
+                                "symbol": update_symbol,
+                                "payload": triggered.model_dump(),
+                            }
+                        )
         except Exception as e:
             logger.error(f"Error handling provider update: {e}")
 
@@ -227,24 +229,25 @@ async def stream_signal_updates(
                     {"type": "signal", "symbol": symbol, "payload": signal.model_dump()}
                 )
 
-                alert_signal = Signal(
-                    symbol=signal.symbol,
-                    recommendation=signal.recommendation,
-                    strength=signal.strength,
-                )
-                triggered_alerts = alert_service.check_signal(alert_signal, user_id=session_id)
-                if triggered_alerts:
-                    for triggered in triggered_alerts:
-                        await websocket.send_json(
-                            {
-                                "type": "alert_triggered",
-                                "symbol": symbol,
-                                "payload": triggered.model_dump(),
-                            }
-                        )
-                        logger.info(
-                            f"Alert triggered: {triggered.alert_type} for {symbol} - {triggered.message}"
-                        )
+                if session_id is not None:
+                    alert_signal = Signal(
+                        symbol=signal.symbol,
+                        recommendation=signal.recommendation,
+                        strength=signal.strength,
+                    )
+                    triggered_alerts = alert_service.check_signal(alert_signal, user_id=session_id)
+                    if triggered_alerts:
+                        for triggered in triggered_alerts:
+                            await websocket.send_json(
+                                {
+                                    "type": "alert_triggered",
+                                    "symbol": symbol,
+                                    "payload": triggered.model_dump(),
+                                }
+                            )
+                            logger.info(
+                                f"Alert triggered: {triggered.alert_type} for {symbol} - {triggered.message}"
+                            )
 
             except Exception as e:
                 logger.error(f"Error generating signal for {symbol}: {e}")
@@ -280,7 +283,8 @@ async def websocket_endpoint(
     websocket: WebSocket,
     symbol: str | None = Query(None, description="Legacy single trading symbol"),
     symbols: str | None = Query(None, description="Comma-separated trading symbols"),
-    session_id: str | None = Query(None, description="Session ID for alert scoping"),
+    session_token: str | None = Query(None, description="Signed token for private alert scoping"),
+    session_id: str | None = Query(None, description="Deprecated; ignored for identity"),
 ) -> None:
     """
     WebSocket endpoint for real-time updates.
@@ -304,6 +308,8 @@ async def websocket_endpoint(
     if origin is not None and origin not in settings.allowed_origins_list:
         await websocket.close(code=1008, reason="Origin not allowed")
         return
+
+    verified_session_id = read_token(session_token) if session_token else None
 
     requested_symbols = symbols.split(",") if symbols else ([symbol] if symbol else [])
     normalized_symbols: list[str] = []
@@ -344,13 +350,16 @@ async def websocket_endpoint(
         # Set up one provider subscription per symbol. The provider managers
         # deduplicate their upstream clients and subscriptions.
         provider_clients = await asyncio.gather(
-            *(setup_provider_stream(item, websocket, session_id) for item in normalized_symbols)
+            *(
+                setup_provider_stream(item, websocket, verified_session_id)
+                for item in normalized_symbols
+            )
         )
 
         # Start background tasks
         heartbeat_task = asyncio.create_task(send_heartbeat(websocket))
         signal_tasks = [
-            asyncio.create_task(stream_signal_updates(websocket, item, session_id))
+            asyncio.create_task(stream_signal_updates(websocket, item, verified_session_id))
             for item in normalized_symbols
         ]
 
