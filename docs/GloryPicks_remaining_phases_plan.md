@@ -1,6 +1,6 @@
 # GloryPicks remaining phases plan
 
-> **Status:** Product backlog. Releases 0–3 are implemented. The **sequencing** in this document is superseded by `docs/superpowers/specs/2026-10-04-enterprise-readiness-design.md` (phases A–E); the feature contracts below remain in force.
+> **Historical product backlog.** Releases 0–3 describe the existing workspace. For current sequencing and completion criteria, use the [personal-use build plan](superpowers/plans/2026-12-05-personal-use-build.md). Later release ideas below are not prerequisites for private use.
 
 GloryPicks will move from an ICT signal dashboard to an ICT analysis, review, and trading-tools product. The program starts with the approved product-first sequence. Each release has one contract, one verification gate, and one owner. Releases proceed in order because later data depends on earlier records.
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { AssetClass } from '@/types';
+import { ASSET_CLASSES, type AssetClass } from '@/types';
 import { buildRecentSymbolUrl, buildSymbolSearchUrl, mapSymbolSearchResponse } from '../symbolApi';
 
 const ALL_CLASSES: AssetClass[] = [
@@ -15,8 +15,8 @@ const ALL_CLASSES: AssetClass[] = [
 ];
 
 describe('symbol API helpers', () => {
-  it('knows all nine asset classes', () => {
-    expect(ALL_CLASSES).toHaveLength(9);
+  it('knows all nine shared asset classes', () => {
+    expect(ALL_CLASSES).toEqual(ASSET_CLASSES);
   });
 
   it('builds encoded search URLs with optional asset class', () => {
@@ -38,7 +38,13 @@ describe('symbol API helpers', () => {
     expect(
       mapSymbolSearchResponse({
         results: [
-          { symbol: 'AAPL', name: 'Apple', asset_class: 'stock', exchange: 'NASDAQ' },
+          {
+            symbol: 'AAPL',
+            name: 'Apple',
+            asset_class: 'stock',
+            exchange: 'NASDAQ',
+            has_live_data: true,
+          },
           { name: 'Missing symbol' },
         ],
         recent: [{ symbol: 'BTC-USD', assetClass: 'crypto', currency: 'USD' }],

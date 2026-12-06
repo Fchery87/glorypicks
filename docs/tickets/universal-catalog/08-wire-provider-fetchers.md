@@ -10,11 +10,11 @@ Make the catalog actually aggregate provider symbol lists at runtime instead of 
 
 ## Done when
 
-- [ ] Concrete fetchers exist for Finnhub (stocks/ETFs, forex, crypto), Alpha Vantage listing status (US stocks/ETFs), Binance exchange info (crypto) and Deriv `active_symbols` (forex, crypto, synthetic), using the HTTP/WebSocket clients and API keys already in the backend.
-- [ ] The `SymbolService` singleton used by `backend/app/routers/symbols.py` is constructed with those fetchers; constructing the app makes no network call, and the first catalog access triggers the TTL-gated fetch.
-- [ ] A fetcher that is unconfigured (missing key) or fails is skipped and logged; the catalog still serves the remaining providers plus the snapshot and curated entries.
-- [ ] Tests inject fake responses for each fetcher and assert parsed entries, provenance and failure isolation; no test contacts a provider.
-- [ ] The full backend check suite passes.
+- [x] Concrete fetchers exist for Finnhub (stocks/ETFs, forex, crypto), Alpha Vantage listing status (US stocks/ETFs), Binance exchange info (crypto) and Deriv `active_symbols` (forex, crypto, synthetic), using the HTTP/WebSocket clients and API keys already in the backend.
+- [x] The `SymbolService` singleton used by `backend/app/routers/symbols.py` is constructed with those fetchers; constructing the app makes no network call, and the first catalog access triggers the TTL-gated fetch.
+- [x] A fetcher that is unconfigured (missing key) or fails is skipped and logged; the catalog still serves the remaining providers plus the snapshot and curated entries.
+- [x] Tests inject fake responses for each fetcher and assert parsed entries, provenance and failure isolation; no test contacts a provider.
+- [x] The full backend check suite passes.
 
 ## Notes
 

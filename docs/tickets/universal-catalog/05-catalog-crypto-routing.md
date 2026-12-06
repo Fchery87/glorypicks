@@ -10,9 +10,9 @@ Make the live availability advertised for catalog crypto symbols real by recogni
 
 ## Done when
 
-- [ ] `BTCUSD`, `ETHUSD` and `SOLUSD` are recognised as crypto by `is_crypto()` / the crypto symbol set, so `provider_chain` selects Binance when `DEMO_MODE` is off.
-- [ ] `GET /data` for those symbols reports `source: "binance"` and existing Binance forms such as `BTC/USDT` keep working.
-- [ ] Existing source assertions in `backend/tests/test_market_data.py` and `backend/tests/test_deriv_provider_chain.py` are updated where the new symbols affect them; the full backend check suite passes.
+- [x] `BTCUSD`, `ETHUSD` and `SOLUSD` are recognised as crypto by `is_crypto()` / the crypto symbol set, so `provider_chain` selects Binance when `DEMO_MODE` is off.
+- [x] `GET /data` for those symbols reports `source: "binance"` and existing Binance forms such as `BTC/USDT` keep working.
+- [x] Existing source assertions in `backend/tests/test_market_data.py` and `backend/tests/test_deriv_provider_chain.py` are updated where the new symbols affect them; the full backend check suite passes.
 
 ## Notes
 

@@ -1,5 +1,11 @@
 # Phase A — Stabilize Implementation Plan
 
+> **Historical implementation record.** Phase A remains relevant for the
+> provider honesty, security controls, tooling, and verification baseline. The
+> enterprise/public-SaaS framing is superseded by
+> `docs/decisions/0002-personal-use-scope.md`. The active remaining-work plan is
+> `docs/superpowers/plans/2026-12-05-personal-use-build.md`.
+
 > **Repository note (2026-11-27):** Task 13 was executed as a cleanup in which the stale root status/summary documents and the original planning scaffold were **deleted** (still recoverable from git history) rather than moved to `docs/archive/`. `SECURITY.md` and `QUICKSTART.md` were also removed because their claims were stale; `README.md` and `AGENTS.md` now carry the current setup and security status. The rest of this plan remains the implementation source of truth for Phase A.
 
 > **Status (2026-11-28):** Tasks 1-4 are complete on `main`: PR #1 merged, uv and pnpm toolchains are in place, and the backend static gate is green. Tasks 5-13 are complete on `feat/phase-a-demo-mode`: all Phase A stabilization work through hardened CI, multi-stage containers and truthful docs (MIT LICENSE added with owner approval). `pwsh scripts/verify_glorypicks.ps1` passes 11/11. Task 14 (Phase A gate) is next: the local and live API gates can run here, but the container gate needs Docker and the CI gate needs a PR; `.audit/` is owned by other agent tools and must not be edited directly.

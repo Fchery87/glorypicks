@@ -10,6 +10,8 @@ from app.models import AssetClass, Candle, Interval
 
 logger = logging.getLogger(__name__)
 
+_USD_CATALOG_SYMBOLS = {"BTCUSD", "ETHUSD", "SOLUSD"}
+
 
 class BinanceAdapter(ProviderAdapter):
     """Binance API adapter for cryptocurrency data."""
@@ -36,6 +38,8 @@ class BinanceAdapter(ProviderAdapter):
         """Fetch historical candlestick data from Binance."""
         # Convert symbol to Binance format (e.g., BTC/USDT -> BTCUSDT)
         binance_symbol = symbol.replace("/", "").upper()
+        if binance_symbol in _USD_CATALOG_SYMBOLS:
+            binance_symbol = f"{binance_symbol}T"
         binance_interval = self._interval_to_provider_format(interval)
 
         try:

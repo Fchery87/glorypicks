@@ -10,9 +10,9 @@ Make the live availability promised by ticket 05 real: translate the catalog's U
 
 ## Done when
 
-- [ ] `get_historical_data("BTCUSD", ...)` requests `symbol="BTCUSDT"`, `ETHUSD` requests `ETHUSDT`, and `SOLUSD` requests `SOLUSDT` — asserted offline by replacing the adapter's `client` with a recording double and checking `params["symbol"]`; no network call is made.
-- [ ] Existing forms are unchanged: `BTC/USDT` still requests `BTCUSDT`, already-USDT inputs (`BTCUSDT`, `ETHUSDT`, `SOLUSDT`) request themselves, and an unrelated symbol still follows the current slash-strip/uppercase path.
-- [ ] Candles still parse from scripted kline rows, and the full backend check suite (pytest, ruff, mypy) passes with the new offline tests.
+- [x] `get_historical_data("BTCUSD", ...)` requests `symbol="BTCUSDT"`, `ETHUSD` requests `ETHUSDT`, and `SOLUSD` requests `SOLUSDT` — asserted offline by replacing the adapter's `client` with a recording double and checking `params["symbol"]`; no network call is made.
+- [x] Existing forms are unchanged: `BTC/USDT` still requests `BTCUSDT`, already-USDT inputs (`BTCUSDT`, `ETHUSDT`, `SOLUSDT`) request themselves, and an unrelated symbol still follows the current slash-strip/uppercase path.
+- [x] Candles still parse from scripted kline rows, and the full backend check suite (pytest, ruff, mypy) passes with the new offline tests.
 
 ## Notes
 

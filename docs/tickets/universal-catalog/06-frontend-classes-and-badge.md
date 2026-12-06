@@ -10,10 +10,10 @@ Make the new catalog usable in the UI: every asset class is filterable and listi
 
 ## Done when
 
-- [ ] `TickerSearch` and `SymbolPicker` use the shared `AssetClass` values and offer filters for all nine classes, replacing their local filter types and hardcoded button lists.
-- [ ] `mapSymbolSearchResponse` preserves `has_live_data`, and results show a visible "Listing only — no live data" badge for false values using existing design tokens and `cn()`.
-- [ ] Selecting a listing-only symbol keeps the current `setSymbol`/recent behaviour and shows the badge on the selected symbol.
-- [ ] Exact-equality fixtures in `frontend/lib/__tests__/symbolApi.test.ts` are updated for the new field; the full frontend check suite passes.
+- [x] `TickerSearch` and `SymbolPicker` use the shared `AssetClass` values and offer filters for all nine classes, replacing their local filter types and hardcoded button lists.
+- [x] `mapSymbolSearchResponse` preserves `has_live_data`, and results show a visible "Listing only — no live data" badge for false values using existing design tokens and `cn()`.
+- [x] Selecting a listing-only symbol keeps the current `setSymbol`/recent behaviour and shows the badge on the selected symbol.
+- [x] Exact-equality fixtures in `frontend/lib/__tests__/symbolApi.test.ts` are updated for the new field; the full frontend check suite passes.
 
 ## Notes
 

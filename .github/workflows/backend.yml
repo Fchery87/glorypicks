@@ -32,7 +32,7 @@ jobs:
       - run: uv run pytest -q
         env:
           DEMO_MODE: 'true'
-      - run: uv run pip-audit
+      - run: uv run pip-audit . --desc off --aliases off
 
   docker:
     runs-on: ubuntu-latest

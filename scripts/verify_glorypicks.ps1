@@ -14,7 +14,7 @@ $checks = @(
     @{ Name = "backend format";       WorkingDirectory = $backend;  Command = "uv";   Arguments = @("run", "ruff", "format", "--check", "app", "tests") },
     @{ Name = "backend typecheck";    WorkingDirectory = $backend;  Command = "uv";   Arguments = @("run", "mypy", "app") },
     @{ Name = "backend tests";        WorkingDirectory = $backend;  Command = "uv";   Arguments = @("run", "pytest", "-q", "-p", "no:cacheprovider") },
-    @{ Name = "backend audit";        WorkingDirectory = $backend;  Command = "uv";   Arguments = @("run", "pip-audit") }
+    @{ Name = "backend audit";        WorkingDirectory = $backend;  Command = "uv";   Arguments = @("run", "pip-audit", ".", "--desc", "off", "--aliases", "off") }
 )
 
 $results = @()

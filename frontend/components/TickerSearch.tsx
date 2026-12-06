@@ -6,9 +6,13 @@ import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
 import { Search, X, Command, TrendingUp, Star, Sparkles } from 'lucide-react';
 import { recordRecentSymbol, searchSymbols, type SymbolResult } from '@/lib/symbolApi';
+import { ASSET_CLASS_LABELS, ASSET_CLASS_OPTIONS, type AssetClass } from '@/types';
 
-const POPULAR_SYMBOLS = {
-  stocks: [
+type PopularSymbol = { symbol: string; name: string; sector: string };
+type SymbolFilter = AssetClass | 'all';
+
+const POPULAR_SYMBOLS: Record<AssetClass, readonly PopularSymbol[]> = {
+  stock: [
     { symbol: 'AAPL', name: 'Apple Inc.', sector: 'Technology' },
     { symbol: 'MSFT', name: 'Microsoft Corp.', sector: 'Technology' },
     { symbol: 'GOOGL', name: 'Alphabet Inc.', sector: 'Technology' },
@@ -33,23 +37,31 @@ const POPULAR_SYMBOLS = {
     { symbol: 'AUDUSD', name: 'AUD/USD', sector: 'Forex' },
     { symbol: 'USDCAD', name: 'USD/CAD', sector: 'Forex' },
   ],
-  indices: [
+  index: [
     { symbol: 'SPY', name: 'S&P 500 ETF', sector: 'Index' },
     { symbol: 'QQQ', name: 'NASDAQ 100 ETF', sector: 'Index' },
     { symbol: 'DIA', name: 'Dow Jones ETF', sector: 'Index' },
     { symbol: 'IWM', name: 'Russell 2000 ETF', sector: 'Index' },
     { symbol: 'VTI', name: 'Total Market ETF', sector: 'Index' },
   ],
+  commodity: [{ symbol: 'XAUUSD', name: 'Gold / US Dollar', sector: 'Metals' }],
+  bond: [{ symbol: 'US10Y', name: 'US 10Y Treasury', sector: 'Government bonds' }],
+  fixed_income: [{ symbol: 'US02Y', name: 'US 2Y Treasury', sector: 'Government bonds' }],
+  etf: [{ symbol: 'VOO', name: 'Vanguard S&P 500 ETF', sector: 'Index' }],
+  derivative: [{ symbol: 'VOL100', name: 'Volatility 100 Index', sector: 'Synthetic index' }],
 };
 
-type AssetClass = 'stocks' | 'crypto' | 'forex' | 'indices' | 'all';
+const FILTER_OPTIONS: readonly { value: SymbolFilter; label: string }[] = [
+  { value: 'all', label: 'All' },
+  ...ASSET_CLASS_OPTIONS,
+];
 
 export { POPULAR_SYMBOLS };
 
 export function TickerSearch() {
   const [isOpen, setIsOpen] = useState(false);
   const [query, setQuery] = useState('');
-  const [activeClass, setActiveClass] = useState<AssetClass>('all');
+  const [activeClass, setActiveClass] = useState<SymbolFilter>('all');
   const [backendResults, setBackendResults] = useState<SymbolResult[] | null>(null);
   const [recent, setRecent] = useState<SymbolResult[]>([]);
   const [trending, setTrending] = useState<SymbolResult[]>([]);
@@ -96,13 +108,13 @@ export function TickerSearch() {
 
   const getFallbackSymbols = useCallback((): SymbolResult[] => {
     const allSymbols = Object.entries(POPULAR_SYMBOLS).flatMap(([category, symbols]) =>
-      symbols.map((s) => ({ ...s, category }))
+      symbols.map((s) => ({ ...s, asset_class: category as AssetClass }))
     );
 
     let filtered = allSymbols;
 
     if (activeClass !== 'all') {
-      filtered = allSymbols.filter((s) => s.category === activeClass);
+      filtered = allSymbols.filter((s) => s.asset_class === activeClass);
     }
 
     if (query) {
@@ -116,15 +128,9 @@ export function TickerSearch() {
     return filtered.map((item) => ({
       symbol: item.symbol,
       name: item.name,
-      asset_class:
-        item.category === 'crypto'
-          ? 'crypto'
-          : item.category === 'forex'
-            ? 'forex'
-            : item.category === 'indices'
-              ? 'index'
-              : 'stock',
+      asset_class: item.asset_class,
       sector: item.sector,
+      has_live_data: false,
     }));
   }, [activeClass, query]);
 
@@ -133,17 +139,7 @@ export function TickerSearch() {
     const timer = setTimeout(async () => {
       setIsSearching(true);
       try {
-        const response = await searchSymbols(
-          query,
-          activeClass === 'all'
-            ? 'all'
-            : activeClass === 'indices'
-              ? 'index'
-              : activeClass === 'stocks'
-                ? 'stock'
-                : activeClass,
-          controller.signal
-        );
+        const response = await searchSymbols(query, activeClass, controller.signal);
         setBackendResults(response.results);
         setRecent(response.recent);
         setTrending(response.trending);
@@ -237,18 +233,18 @@ export function TickerSearch() {
           </div>
 
           <div className="flex items-center gap-1 p-2 border-b border-border-subtle overflow-x-auto scrollbar-hide">
-            {(['all', 'stocks', 'crypto', 'forex', 'indices'] as AssetClass[]).map((category) => (
+            {FILTER_OPTIONS.map((category) => (
               <button
-                key={category}
-                onClick={() => setActiveClass(category)}
+                key={category.value}
+                onClick={() => setActiveClass(category.value)}
                 className={cn(
                   'px-2.5 py-1.5 text-[11px] font-medium font-mono uppercase tracking-[0.12em] rounded-md whitespace-nowrap transition-all',
-                  activeClass === category
+                  activeClass === category.value
                     ? 'bg-accent-primary/15 text-accent-primary border border-accent-primary/30'
                     : 'text-text-tertiary hover:text-text-secondary hover:bg-bg-tertiary border border-transparent'
                 )}
               >
-                {category === 'all' ? 'All' : category}
+                {category.label}
               </button>
             ))}
           </div>
@@ -316,6 +312,14 @@ export function TickerSearch() {
                                 {isInWatchlist(item.symbol) && (
                                   <Star className="h-3 w-3 text-accent-primary fill-accent-primary" />
                                 )}
+                                {item.has_live_data === false && (
+                                  <span
+                                    className="inline-flex items-center rounded-sm border border-warning/30 bg-warning/10 px-1.5 py-0.5 text-[9px] font-mono uppercase tracking-[0.08em] text-warning"
+                                    title="Listing only — no live data"
+                                  >
+                                    Listing only — no live data
+                                  </span>
+                                )}
                               </div>
                               <p className="text-text-tertiary text-xs truncate">
                                 {item.name}
@@ -331,7 +335,7 @@ export function TickerSearch() {
                             </div>
                           </div>
                           <span className="text-text-tertiary text-[10px] uppercase tracking-[0.14em] font-mono">
-                            {item.asset_class}
+                            {ASSET_CLASS_LABELS[item.asset_class]}
                           </span>
                         </div>
                       );

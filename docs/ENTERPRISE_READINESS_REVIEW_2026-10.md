@@ -1,5 +1,10 @@
 # GloryPicks — Enterprise Readiness Review
 
+> **Historical record.** This review describes an earlier enterprise/public-SaaS
+> target. It is superseded for the current private personal-use project by
+> `docs/decisions/0002-personal-use-scope.md` and
+> `docs/superpowers/specs/2026-12-05-personal-use-build.md`.
+
 **Date:** 2026-10-04
 **Scope:** Full repository (backend, frontend, CI, containers, docs, uncommitted work), competitive research, and a check against October 2026 engineering standards.
 

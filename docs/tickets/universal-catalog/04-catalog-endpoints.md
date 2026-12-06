@@ -10,10 +10,10 @@ Let clients search and filter the merged catalog through the existing endpoints 
 
 ## Done when
 
-- [ ] `GET /symbols/search` accepts every `asset_class` value, returns deduplicated symbols ordered by class then symbol, honours `limit`, and exposes `has_live_data`.
-- [ ] `GET /symbols/trending` keeps today's hand-curated insertion order and `/symbols/recent` keeps session-history order; neither gains an `asset_class` filter.
-- [ ] A session-history symbol missing from a refreshed catalog is dropped from `/symbols/recent` instead of causing a 500.
-- [ ] Existing exact-equality assertions in `backend/tests/test_symbols.py` are updated for the new field; all endpoint tests pass.
+- [x] `GET /symbols/search` accepts every `asset_class` value, returns deduplicated symbols ordered by class then symbol, honours `limit`, and exposes `has_live_data`.
+- [x] `GET /symbols/trending` keeps today's hand-curated insertion order and `/symbols/recent` keeps session-history order; neither gains an `asset_class` filter.
+- [x] A session-history symbol missing from a refreshed catalog is dropped from `/symbols/recent` instead of causing a 500.
+- [x] Existing exact-equality assertions in `backend/tests/test_symbols.py` are updated for the new field; all endpoint tests pass.
 
 ## Notes
 

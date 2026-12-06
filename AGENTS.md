@@ -6,15 +6,15 @@ Read this first. It is the source of truth for how to work in this repo. Keep it
 
 GloryPicks is a real-time trading-signals dashboard for retail discretionary traders who use ICT (Inner Circle Trader) and Smart Money Concepts methods. It detects ICT structures from candles, blends them into a multi-timeframe signal (Swing or Scalp style), builds an ICT Map and a Trade Plan that is withheld unless its gates pass, streams prices and alerts over WebSockets, and keeps a trade journal.
 
-What matters most right now: making it enterprise ready. The direction is set in `docs/superpowers/specs/2026-10-04-enterprise-readiness-design.md`, the evidence is in `docs/ENTERPRISE_READINESS_REVIEW_2026-10.md`, and the active plan is `docs/superpowers/plans/2026-10-04-phase-a-stabilize.md`. Phase A Tasks 1 to 4 are on `main` (commit, uv, pnpm, static gate). Tasks 5 to 13 (deterministic demo data, one market-data service with provenance and 503, no client-side Premium toggle, rate limits and WebSocket/Content-Length controls, a demo-data badge, a local verify script matching CI plus audits, multi-stage non-root containers with healthchecks, hardened CI with CodeQL/Renovate/SHA-pinned actions, and repository hygiene with an MIT LICENSE) are complete on `feat/phase-a-demo-mode`; Task 14 (Phase A gate) is next, with container/CI checks needing a Docker-enabled host and a PR.
+What matters most right now: completing the private personal-use build for the owner and their partner. The active scope is defined in `docs/decisions/0002-personal-use-scope.md`, the acceptance criteria are in `docs/superpowers/specs/2026-12-05-personal-use-build.md`, and the active plan is `docs/superpowers/plans/2026-12-05-personal-use-build.md`. The Phase A implementation record remains useful historical context; its final gate still needs to be recorded. The current branch is finishing the universal ticker catalog and its provider/runtime/UI gaps.
 
 ## Stack
 
 - **Frontend:** Next.js 16 (App Router), React 19, TypeScript 5.9, Tailwind CSS 4, Zustand, TradingView Lightweight Charts, Radix primitives, Lucide icons. Node 24, pnpm 11 (pinned in `packageManager`). Tests with Vitest.
 - **Backend:** Python 3.12 (pinned, `>=3.12,<3.13`), FastAPI, Pydantic 2, pydantic-settings, pandas, numpy, httpx, slowapi. Dependencies managed by uv with a committed `uv.lock`. Lint and format with Ruff, types with mypy (strict), tests with pytest.
 - **Data providers:** Finnhub (stocks and forex), Binance (crypto), Alpha Vantage, plus a synthetic `DemoAdapter`.
-- **Storage:** SQLite via `backend/app/db.py` (default path `data/glorypicks.db`, set by `DATABASE_PATH`). The spec's target is Neon Postgres with Neon Auth (decision D3); that move has not happened.
-- **Hosting:** unknown. `docker-compose.yml` exists for local runs.
+- **Storage:** SQLite via `backend/app/db.py` (default path `data/glorypicks.db`, set by `DATABASE_PATH`). SQLite remains the system of record for the current private-use target.
+- **Hosting:** local machine or private network. `docker-compose.yml` exists for local runs.
 
 ## Map
 
@@ -76,7 +76,7 @@ Local caveats found by running the commands on 2026-11-28:
 - Port 3000 is occupied locally by an unrelated Next.js app, so `pnpm dev --port 3100` was used to verify the dev server. `pnpm dev -- --port 3100` does not work: the `--` is passed to Next as a directory argument.
 - `next dev` generates untracked `frontend/AGENTS.md` and `frontend/CLAUDE.md`; this root `AGENTS.md` stays the source of truth.
 
-Resolved in Phase A (2026-11-28): the Dockerfiles and compose file now build multi-stage non-root images with healthchecks (Task 11), and `scripts/verify_glorypicks.ps1` runs the CI checks plus dependency audits (Task 10). `start.sh` still uses the older `docker-compose up --build -d`; prefer `docker compose up --build`. Bun scripts were removed; no Bun toolchain is in use.
+Resolved in Phase A (2026-11-28): the Dockerfiles and compose file now build multi-stage non-root images with healthchecks (Task 11), and `scripts/verify_glorypicks.ps1` runs the CI checks plus dependency audits (Task 10). `start.sh` still uses the older `docker-compose up --build -d`; prefer `docker compose up --build`. Bun scripts were removed; no Bun toolchain is in use. Docker verification remains unavailable on this machine.
 
 ## Conventions
 
@@ -86,7 +86,7 @@ Resolved in Phase A (2026-11-28): the Dockerfiles and compose file now build mul
 - Routers stay thin: an endpoint in `routers/`, its contract in `models/`, its logic in `services/` or `engine/`, and the router registered in `main.py`. Pattern examples are in `docs/agents/reference.md`.
 - The backend owns analysis. The frontend displays signals, maps and plans; it never computes them, because the product spec says so.
 - A Trade Plan stays withheld unless its gates pass. Never fill a Neutral result with another style's signal, because the product promise is explainable, honest output.
-- Identity comes from the server-signed session token (`app/auth.py`), and tier comes from the database. Never trust a client-chosen id or tier, because that was the Premium spoof (review finding C2).
+- Identity comes from the server-signed session token (`app/auth.py`), and tier comes from the database. Never trust a client-chosen id or tier. The current identity boundary is for two private users; public multi-tenant authentication is out of scope.
 - Frontend: use design tokens from `frontend/app/globals.css` (CSS custom properties) and the `cn()` helper; no arbitrary Tailwind values. Monospace for prices and numbers. The current design language is `frontend/DESIGN_SYSTEM.md` (v3).
 - Frontend state: read from the Zustand store with selectors, not the whole store.
 - Backend tests use the in-memory database from `conftest.py`. A new test session id must be added to `KNOWN_TEST_SESSIONS`, or the signed-session check rejects it.
@@ -109,7 +109,8 @@ Never do these without a human's explicit yes:
 
 ## Decisions
 
-- Decisions D1 to D11 in `docs/superpowers/specs/2026-10-04-enterprise-readiness-design.md`: pnpm and Node 24, Python 3.12 and uv, Neon Postgres and Neon Auth, the `AuthVerifier` boundary, server-side tiers, `DEMO_MODE`-only synthetic data, and foundation work before new features.
+- Personal-use scope and roadmap: `docs/decisions/0002-personal-use-scope.md`, `docs/superpowers/specs/2026-12-05-personal-use-build.md`, and `docs/superpowers/plans/2026-12-05-personal-use-build.md`.
+- Tooling and data-honesty decisions from the historical Phase A work remain active: pnpm and Node 24, Python 3.12 and uv, server-side tiers, `DEMO_MODE`-only synthetic data, and source provenance on responses. Neon Postgres, Neon Auth, Redis, and enterprise foundation decisions are superseded for the current scope.
 - The product contracts in `docs/superpowers/specs/2026-08-30-product-first-phases-design.md`: ICT Map, the three-state Trade Plan, and the backend owning analysis.
 - New decision records go in `docs/decisions/` (see Shipwright settings).
 
@@ -117,9 +118,9 @@ Never do these without a human's explicit yes:
 
 - Specs live in: `docs/superpowers/specs/` (existing specs stay there)
 - Plans live in: `docs/superpowers/plans/`
-- Tickets live in: unknown. GitHub Issues has no tickets; Phase A work is tracked as task checklists in the plan file.
+- Tickets live in: `docs/tickets/`, grouped by feature. The personal-use plan links to existing catalog tickets and defines the remaining operations work.
 - Decisions live in: `docs/decisions/` for new records; earlier decisions are the D-numbered tables in the specs
-- Glossary: `docs/GLOSSARY.md` (not written yet)
+- Glossary: `docs/GLOSSARY.md`
 - Handoffs and retros: `docs/handoffs/`, `docs/retros/`
 - Main branch: `main` (the workflows also name `develop`, which does not exist)
 - Sync style: unknown

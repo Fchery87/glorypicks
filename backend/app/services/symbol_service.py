@@ -7,6 +7,7 @@ import time
 from collections.abc import Iterable, Sequence
 from pathlib import Path
 
+from app.adapters import deriv_symbols
 from app.config import settings
 from app.db import get_database
 from app.models import AssetClass
@@ -33,6 +34,7 @@ class SymbolService:
         clock: Clock | None = None,
         ttl_seconds: int | None = None,
         snapshot_path: Path | None = None,
+        defer_initial_fetch: bool = False,
     ) -> None:
         # An empty default keeps construction offline; provider wiring is injected.
         self._fetchers: CatalogFetchers = {} if fetchers is None else fetchers
@@ -45,7 +47,9 @@ class SymbolService:
         self._provenance: dict[str, str] = {}
         self._curated_order = list(_default_catalog())
         self._last_refresh = self._clock()
-        self._rebuild_catalog()
+        self._rebuild_catalog(fetch_providers=not defer_initial_fetch)
+        if defer_initial_fetch:
+            self._last_refresh -= self._ttl_seconds
 
     def _ensure_fresh(self) -> None:
         """Refresh once the injected clock has passed the configured TTL."""
@@ -82,12 +86,13 @@ class SymbolService:
         provenance[normalized] = source
         return accepted
 
-    def _rebuild_catalog(self) -> None:
+    def _rebuild_catalog(self, *, fetch_providers: bool = True) -> None:
         """Fetch every provider, then merge the curated floor and snapshot."""
         catalog: dict[str, SymbolMetadata] = {}
         provenance: dict[str, str] = {}
 
-        for provider in PROVIDER_FETCH_ORDER:
+        providers = PROVIDER_FETCH_ORDER if fetch_providers else ()
+        for provider in providers:
             fetcher = self._fetchers.get(provider)
             if fetcher is None:
                 continue
@@ -167,17 +172,19 @@ class SymbolService:
         self._ensure_fresh()
         needle = query.strip().upper()
         matches = (
-            item
+            self._with_capability(item)
             for item in self._catalog.values()
             if (not needle or needle in item.symbol or needle in item.name.upper())
             and (asset_class is None or item.asset_class == asset_class)
         )
-        return list(matches)[:limit]
+        return sorted(matches, key=lambda item: (item.asset_class.value, item.symbol))[:limit]
 
     def get(self, symbol: str) -> SymbolMetadata | None:
         """Get metadata for a normalized symbol."""
         self._ensure_fresh()
-        return self._catalog.get(self.normalize_symbol(symbol))
+        normalized = self.normalize_symbol(symbol)
+        entry = self._catalog.get(normalized)
+        return self._with_capability(entry) if entry is not None else None
 
     def record_recent(self, session_id: str, symbol: str) -> SymbolMetadata:
         """Record a symbol, moving it to the front of the session history."""
@@ -196,13 +203,13 @@ class SymbolService:
                 "INSERT INTO recent_symbols (session_id, symbol, position) VALUES (?, ?, ?)",
                 (session_id, item, position),
             )
-        return metadata
+        return self._with_capability(metadata)
 
     def recent(self, session_id: str, limit: int = 20) -> list[SymbolMetadata]:
         """Return most recently recorded symbols still present in the catalog."""
         self._ensure_fresh()
         return [
-            self._catalog[symbol]
+            self._with_capability(self._catalog[symbol])
             for symbol in self._recent_symbols(session_id)[:limit]
             if symbol in self._catalog
         ]
@@ -211,10 +218,39 @@ class SymbolService:
         """Return the curated, stable trending ordering, not merge order."""
         self._ensure_fresh()
         return [
-            self._catalog[symbol]
+            self._with_capability(self._catalog[symbol])
             for symbol in self._curated_order[:limit]
             if symbol in self._catalog
         ]
+
+    def _with_capability(self, entry: SymbolMetadata) -> SymbolMetadata:
+        """Return an entry with live capability computed from current settings."""
+        source = self._provenance.get(entry.symbol)
+        has_live_data = self._has_live_data(entry, source)
+        return entry.model_copy(update={"has_live_data": has_live_data})
+
+    @staticmethod
+    def _has_live_data(entry: SymbolMetadata, source: str | None) -> bool:
+        """Determine whether the current configuration can provide live data."""
+        if settings.DEMO_MODE or source is None or source == SNAPSHOT_SOURCE:
+            return False
+        if source == "finnhub":
+            return bool(settings.FINNHUB_API_KEY)
+        if source == "alphavantage":
+            return bool(settings.ALPHAVANTAGE_API_KEY)
+        if source == "binance":
+            return entry.asset_class == AssetClass.CRYPTO
+        if source == "deriv":
+            return (
+                settings.DERIV_ENABLED
+                and bool(settings.DERIV_APP_ID.strip())
+                and deriv_symbols.classify(entry.symbol) == "real"
+            )
+        if source == CURATED_SOURCE:
+            if entry.asset_class == AssetClass.CRYPTO:
+                return True
+            return bool(settings.FINNHUB_API_KEY or settings.ALPHAVANTAGE_API_KEY)
+        return False
 
 
 def _default_catalog() -> dict[str, SymbolMetadata]:

@@ -88,7 +88,7 @@ Copy `backend/.env.example` to `backend/.env` and `frontend/.env.example` to `fr
 
 Backend settings (see `backend/app/config.py` for the full list and defaults):
 
-- `FINNHUB_API_KEY`, `ALPHAVANTAGE_API_KEY`: optional; without keys, signal requests use demo candles
+- `FINNHUB_API_KEY`, `ALPHAVANTAGE_API_KEY`: optional; if no provider returns candles, requests return `503 provider_unavailable`. Only `DEMO_MODE=true` enables synthetic candles.
 - `PROVIDER_PRIORITY`, `DEFAULT_PROVIDER`
 - `ALLOWED_ORIGINS`: CORS origins, defaults to localhost 3000 and 3001
 - `DATABASE_PATH`: SQLite file
@@ -124,5 +124,5 @@ Backend:
 - Bun, npm and `requirements.txt` instructions were replaced with pnpm and uv, which CI uses.
 - The colour palette and typography list were removed. They described an older design; the current tokens are in `frontend/app/globals.css` and the design language is `frontend/DESIGN_SYSTEM.md` (v3).
 - The "Production-Ready" status line was removed; the enterprise-readiness review found it was not true.
-- The security list was removed where it claimed controls the review found missing (for example, rate limiting on all endpoints). The open findings are in `docs/ENTERPRISE_READINESS_REVIEW_2026-10.md`.
+- The old security list was removed where its claims exceeded what the code did. The October enterprise review is a historical snapshot; the [personal-use plan](../superpowers/plans/2026-12-05-personal-use-build.md) tracks remaining work.
 - The production checklist was removed; Phase A Task 14 defines the release gate.

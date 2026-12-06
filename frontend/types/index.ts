@@ -13,6 +13,35 @@ export type AssetClass =
   | 'etf'
   | 'derivative';
 
+export const ASSET_CLASSES: readonly AssetClass[] = [
+  'stock',
+  'crypto',
+  'forex',
+  'index',
+  'commodity',
+  'bond',
+  'fixed_income',
+  'etf',
+  'derivative',
+];
+
+export const ASSET_CLASS_LABELS: Record<AssetClass, string> = {
+  stock: 'Stocks',
+  crypto: 'Crypto',
+  forex: 'Forex',
+  index: 'Indices',
+  commodity: 'Commodities',
+  bond: 'Bonds',
+  fixed_income: 'Fixed income',
+  etf: 'ETFs',
+  derivative: 'Derivatives',
+};
+
+export const ASSET_CLASS_OPTIONS = ASSET_CLASSES.map((value) => ({
+  value,
+  label: ASSET_CLASS_LABELS[value],
+}));
+
 export type Interval = '1m' | '5m' | '15m' | '30m' | '1h' | '2h' | '4h' | '1d' | '1w' | '1M';
 
 export type Recommendation = 'Buy' | 'Sell' | 'Neutral';

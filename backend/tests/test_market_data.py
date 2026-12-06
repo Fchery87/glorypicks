@@ -55,6 +55,21 @@ def test_data_endpoint_returns_503_when_providers_fail(monkeypatch: pytest.Monke
     }
 
 
+def test_listing_only_catalog_symbol_returns_503_without_demo_fallback(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(settings, "DEMO_MODE", False)
+    monkeypatch.setattr(settings, "FINNHUB_API_KEY", "")
+    monkeypatch.setattr(settings, "ALPHAVANTAGE_API_KEY", "")
+    with TestClient(app) as client:
+        response = client.get("/data?symbol=US10Y&interval=1h")
+    assert response.status_code == 503
+    assert response.json() == {
+        "detail": "Market data is temporarily unavailable for US10Y.",
+        "code": "provider_unavailable",
+    }
+
+
 def test_data_endpoint_reports_source() -> None:
     with TestClient(app) as client:
         body = client.get("/data?symbol=AAPL&interval=1h&limit=20").json()

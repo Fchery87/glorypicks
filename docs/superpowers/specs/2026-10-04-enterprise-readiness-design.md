@@ -1,11 +1,16 @@
 # GloryPicks enterprise-readiness design
 
 **Date:** 2026-10-04
-**Status:** Approved direction. Phase A is planned; later phases get their own plans.
+**Status:** Historical record — superseded for the current private personal-use scope on 2026-12-05.
 **Evidence:** `docs/ENTERPRISE_READINESS_REVIEW_2026-10.md`
+**Current scope:** `docs/decisions/0002-personal-use-scope.md` and `docs/superpowers/specs/2026-12-05-personal-use-build.md`
 **Supersedes:** The ordering of Releases 4–8 in `docs/superpowers/specs/2026-08-30-product-first-phases-design.md`. The product contracts in that spec (ICT Map, three-state Trade Plan, backend owns analysis) remain in force.
 
-## Goal
+> This document records the earlier enterprise-readiness analysis. Its findings
+> remain useful historical context, but its commercial and enterprise roadmap is
+> no longer the active project target.
+
+## Historical goal
 
 Make GloryPicks safe to put in front of paying users, then competitive, then sellable to organizations. Every phase must leave the repository in a releasable state with a green CI gate.
 

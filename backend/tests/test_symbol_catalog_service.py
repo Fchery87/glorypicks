@@ -87,6 +87,20 @@ def test_default_ttl_is_configured_and_drives_refresh(tmp_path: Path) -> None:
     assert fetcher.calls == 2  # TTL expired, refreshed once
 
 
+def test_provider_fetch_is_deferred_until_first_catalog_access(tmp_path: Path) -> None:
+    clock = FakeClock()
+    fetcher = ChangingFetcher([make_entry("LAZY", "Lazy entry")])
+    service = SymbolService(
+        fetchers={"finnhub": fetcher},
+        clock=clock,
+        snapshot_path=write_snapshot(tmp_path / "snapshot.json"),
+        defer_initial_fetch=True,
+    )
+    assert fetcher.calls == 0
+    assert service.get("LAZY") is not None
+    assert fetcher.calls == 1
+
+
 def test_injected_clock_is_used_for_every_catalog_access(tmp_path: Path) -> None:
     clock = FakeClock()
     fetcher = ChangingFetcher([make_entry("ONE", "One")])
@@ -180,7 +194,12 @@ def test_snapshot_is_a_permanent_floor(tmp_path: Path) -> None:
     assert service.get("XAUUSD").asset_class == AssetClass.COMMODITY
 
 
-def test_curated_entries_stay_live_and_snapshot_entries_do_not(tmp_path: Path) -> None:
+def test_curated_entries_are_listing_only_without_configured_provider(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(settings, "FINNHUB_API_KEY", "")
+    monkeypatch.setattr(settings, "ALPHAVANTAGE_API_KEY", "")
+    monkeypatch.setattr(settings, "DEMO_MODE", False)
     service = SymbolService(
         fetchers={},
         clock=FakeClock(),
@@ -188,25 +207,57 @@ def test_curated_entries_stay_live_and_snapshot_entries_do_not(tmp_path: Path) -
     )
     entries = service.search("", limit=100)
     live = [entry for entry in entries if entry.has_live_data]
-    assert len(live) == 14
-    assert {entry.symbol for entry in live} == {
-        "AAPL",
-        "MSFT",
-        "NVDA",
-        "TSLA",
-        "AMZN",
-        "GOOGL",
-        "SPY",
-        "QQQ",
-        "BTCUSD",
-        "ETHUSD",
-        "SOLUSD",
-        "EURUSD",
-        "GBPUSD",
-        "USDJPY",
-    }
+    assert {entry.symbol for entry in live} == {"BTCUSD", "ETHUSD", "SOLUSD"}
     assert service.get("US10Y") is not None and service.get("US10Y").has_live_data is False
     assert service.get("XAUUSD") is not None and service.get("XAUUSD").has_live_data is False
+
+
+def test_live_capability_uses_current_settings_without_catalog_refresh(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(settings, "FINNHUB_API_KEY", "")
+    monkeypatch.setattr(settings, "ALPHAVANTAGE_API_KEY", "")
+    monkeypatch.setattr(settings, "DEMO_MODE", False)
+    service = SymbolService(
+        fetchers={},
+        clock=FakeClock(),
+        ttl_seconds=3600,
+        snapshot_path=write_snapshot(tmp_path / "snapshot.json"),
+    )
+
+    assert service.get("AAPL") is not None and service.get("AAPL").has_live_data is False
+
+    monkeypatch.setattr(settings, "FINNHUB_API_KEY", "configured")
+    assert service.get("AAPL") is not None and service.get("AAPL").has_live_data is True
+
+    monkeypatch.setattr(settings, "DEMO_MODE", True)
+    assert service.get("AAPL") is not None and service.get("AAPL").has_live_data is False
+
+
+def test_deriv_capability_requires_real_opt_in_and_excludes_synthetic(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(settings, "DEMO_MODE", False)
+    monkeypatch.setattr(settings, "DERIV_ENABLED", False)
+    monkeypatch.setattr(settings, "DERIV_APP_ID", "")
+    service = SymbolService(
+        fetchers={
+            "deriv": lambda: [
+                make_entry("EURUSD", "Euro / US Dollar", AssetClass.FOREX),
+                make_entry("VOL100", "Volatility 100", AssetClass.INDEX),
+            ]
+        },
+        clock=FakeClock(),
+        snapshot_path=write_snapshot(tmp_path / "snapshot.json"),
+    )
+
+    assert service.get("EURUSD") is not None and service.get("EURUSD").has_live_data is False
+    assert service.get("VOL100") is not None and service.get("VOL100").has_live_data is False
+
+    monkeypatch.setattr(settings, "DERIV_ENABLED", True)
+    monkeypatch.setattr(settings, "DERIV_APP_ID", "personal-test-app")
+    assert service.get("EURUSD") is not None and service.get("EURUSD").has_live_data is True
+    assert service.get("VOL100") is not None and service.get("VOL100").has_live_data is False
 
 
 def test_trending_keeps_curated_insertion_order_after_merge(tmp_path: Path) -> None:

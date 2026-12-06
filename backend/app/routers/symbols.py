@@ -5,10 +5,11 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from app.models import AssetClass
 from app.models.symbol import SymbolMetadata
 from app.routers.dependencies import get_session_id
+from app.services.symbol_fetchers import build_provider_fetchers
 from app.services.symbol_service import SymbolService
 
 router = APIRouter(prefix="/symbols", tags=["Symbols"])
-service = SymbolService()
+service = SymbolService(fetchers=build_provider_fetchers(), defer_initial_fetch=True)
 
 
 @router.get("/search", response_model=list[SymbolMetadata])

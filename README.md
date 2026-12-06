@@ -7,6 +7,11 @@
 
 A real-time trading dashboard for studying ICT-style setups. A Buy or Sell is shown only when the selected trading style has an agreeing bias and a complete trade plan in the same direction. Otherwise the callout stays Neutral and says why.
 
+**Project scope:** private personal-use software for the owner and their partner.
+It is a pre-release local/private-network workspace, not a public SaaS service or
+commercial market-data product. Synthetic data is clearly labelled and provider
+failures are reported honestly.
+
 **API Docs**: [http://localhost:8000/docs](http://localhost:8000/docs)
 
 ---
@@ -127,7 +132,7 @@ curl "http://localhost:8000/signal/AAPL/history"
 - **WebSocket**: Native FastAPI WebSockets
 - **Data Providers**: Finnhub, Alpha Vantage, Binance
 - **Indicators**: Custom implementation (SMA, RSI, MACD)
-- **Caching**: In-memory with optional Redis
+- **Caching**: In-memory; user records are stored in SQLite.
 
 ### Design System
 
@@ -282,7 +287,6 @@ Rate limiting is applied in `backend/app/middleware/rate_limit.py`: 120/min defa
 FINNHUB_API_KEY=your_key_here
 ALPHAVANTAGE_API_KEY=your_key_here (optional)
 BINANCE_API_KEY=your_key_here (optional)
-REDIS_URL=redis://localhost:6379/0 (optional)
 LOG_LEVEL=info
 ALLOWED_ORIGINS=http://localhost:3000
 DATABASE_PATH=data/glorypicks.db
@@ -300,11 +304,12 @@ NEXT_PUBLIC_API_URL=http://localhost:8000
 
 The repository keeps one authoritative chain. Read in this order when changing behavior:
 
-1. [`docs/ENTERPRISE_READINESS_REVIEW_2026-10.md`](docs/ENTERPRISE_READINESS_REVIEW_2026-10.md) — evidence and findings.
-2. [`docs/superpowers/specs/2026-10-04-enterprise-readiness-design.md`](docs/superpowers/specs/2026-10-04-enterprise-readiness-design.md) — approved design (phases A–E). This supersedes the release ordering in the older product-first spec; its product contracts remain in force.
-3. [`docs/superpowers/plans/2026-10-04-phase-a-stabilize.md`](docs/superpowers/plans/2026-10-04-phase-a-stabilize.md) — current implementation plan (Phase A).
-4. [`docs/GloryPicks_remaining_phases_plan.md`](docs/GloryPicks_remaining_phases_plan.md) — product backlog (REL-0…REL-8); use for feature contracts, not for sequencing.
-5. [`AGENTS.md`](AGENTS.md) — developer guide for day-to-day work.
+1. [`docs/superpowers/specs/2026-12-05-personal-use-build.md`](docs/superpowers/specs/2026-12-05-personal-use-build.md) — current completion criteria.
+2. [`docs/superpowers/plans/2026-12-05-personal-use-build.md`](docs/superpowers/plans/2026-12-05-personal-use-build.md) — active implementation plan.
+3. [`docs/decisions/0002-personal-use-scope.md`](docs/decisions/0002-personal-use-scope.md) — accepted scope decision.
+4. [`AGENTS.md`](AGENTS.md) — developer guide for day-to-day work.
+5. [`docs/superpowers/specs/2026-10-04-enterprise-readiness-design.md`](docs/superpowers/specs/2026-10-04-enterprise-readiness-design.md) — historical enterprise analysis, superseded for the current scope.
+6. [`docs/ENTERPRISE_READINESS_REVIEW_2026-10.md`](docs/ENTERPRISE_READINESS_REVIEW_2026-10.md) — historical review evidence.
 
 Old status reports, migration summaries, and the original planning scaffold were removed from the repository; their history remains in git.
 
@@ -340,6 +345,4 @@ MIT. See [`LICENSE`](LICENSE).
 
 ---
 
-**Built with ❤️ for the trading community**
-
-*Last updated: October 2026*
+*Last updated: December 2026*
