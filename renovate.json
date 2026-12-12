@@ -6,6 +6,12 @@
   "packageRules": [
     { "matchManagers": ["npm"], "matchUpdateTypes": ["patch", "minor"], "groupName": "frontend non-major" },
     { "matchManagers": ["pep621"], "matchUpdateTypes": ["patch", "minor"], "groupName": "backend non-major" },
-    { "matchManagers": ["github-actions"], "groupName": "github actions" }
+    { "matchManagers": ["github-actions"], "groupName": "github actions" },
+    {
+      "description": "Coordinate Python minor upgrades across uv, CI and both Docker stages manually",
+      "matchPackageNames": ["python"],
+      "matchUpdateTypes": ["major", "minor"],
+      "enabled": false
+    }
   ]
 }
