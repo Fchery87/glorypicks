@@ -58,6 +58,10 @@ const DialogTrigger = ({ children, asChild }: { children: React.ReactNode; asChi
   );
 };
 
+// Nested dialogs can unmount in either order during navigation.
+let scrollLocks = 0;
+let originalOverflow = '';
+
 const DialogContent = React.forwardRef<HTMLDivElement, DialogContentProps>(
   ({ className, children, ...props }, ref) => {
     const { open, onOpenChange } = React.useContext(DialogContext);
@@ -66,11 +70,13 @@ const DialogContent = React.forwardRef<HTMLDivElement, DialogContentProps>(
     React.useEffect(() => {
       if (!open || !layer.current) return;
       const previous = document.activeElement as HTMLElement | null;
-      const overflow = document.body.style.overflow;
+      if (scrollLocks === 0) originalOverflow = document.body.style.overflow;
+      scrollLocks++;
       document.body.style.overflow = 'hidden';
       layer.current.querySelector('button')?.focus();
       return () => {
-        document.body.style.overflow = overflow;
+        scrollLocks--;
+        if (scrollLocks === 0) document.body.style.overflow = originalOverflow;
         previous?.focus();
       };
     }, [open]);

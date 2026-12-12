@@ -83,6 +83,7 @@ class BinanceWebSocket:
                         await callback(
                             {
                                 "type": "price",
+                                "source": "binance",
                                 "symbol": data.get("s"),
                                 "price": float(data.get("p", 0)),
                                 "volume": float(data.get("q", 0)),

@@ -1477,7 +1477,7 @@ body:has(.gp-expanded) {
   }
   .gp-quote .gp-alert span,
   .gp-toolbar .layers span,
-  .gp-watch-row > :nth-child(5),
+  .gp-watch-row > :nth-child(3),
   .gp-radar .radar-row > :nth-child(3),
   .gp-radar .radar-row > :nth-child(7) {
     display: none;
@@ -1539,7 +1539,7 @@ body:has(.gp-expanded) {
     grid-template-columns: 1.1fr 1fr 0.8fr;
     gap: 5px;
   }
-  .gp-watch-row > *:nth-child(3) {
+  .gp-watch-row > *:nth-child(5) {
     justify-self: end;
   }
   .gp-radar .radar-row {

@@ -66,7 +66,10 @@ export function SignalCard({ style, chooseStyle, retry, details, viewPlan }: Pro
   const error = useStore((s) => s.signalError);
   const loading = useStore((s) => s.isLoadingSignal);
   const status = useStore((s) => s.ictMap?.trade_plan.status);
-  const labels = { d1: 'Daily bias', h1: '1-hour confirmation', m15: '15-minute structure' };
+  const labels =
+    style === 'scalp'
+      ? { d1: 'Daily context', h1: '1-hour bias', m15: '15-minute confirmation' }
+      : { d1: 'Daily bias', h1: '1-hour confirmation', m15: '15-minute structure' };
   return (
     <section className="ledger-signal card-base">
       <div className="flex items-center justify-between gap-2">

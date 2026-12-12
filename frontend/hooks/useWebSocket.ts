@@ -3,6 +3,7 @@
 import { useEffect, useRef, useCallback } from 'react';
 import { useStore } from '@/lib/store';
 import { getSessionToken } from '@/lib/session';
+import { notifyAlert } from '@/lib/realtime';
 import type { WebSocketMessage, Candle, Signal } from '@/types';
 
 const WS_URL = process.env.NEXT_PUBLIC_WS_URL || 'ws://localhost:8000';
@@ -42,6 +43,7 @@ export function useWebSocket(symbol: string, style: 'swing' | 'scalp' = 'swing')
       wsRef.current = ws;
 
       ws.onopen = () => {
+        if (ws !== wsRef.current) return;
         console.log('WebSocket connected');
         setWsConnected(true);
         setWsLatency(null);
@@ -82,7 +84,7 @@ export function useWebSocket(symbol: string, style: 'swing' | 'scalp' = 'swing')
             case 'price':
               // Handle price update
               if (message.price !== undefined) {
-                setCurrentPrice(message.price);
+                setCurrentPrice(message.price, message.source);
                 setLastUpdate(Date.now());
               }
               break;
@@ -101,23 +103,16 @@ export function useWebSocket(symbol: string, style: 'swing' | 'scalp' = 'swing')
               // The stream's unqualified signal is Swing. Scalp uses the styled HTTP response.
               if (message.payload && style === 'swing') {
                 const signal = message.payload as Signal;
-                if (signal.symbol === symbol) setSignal(signal);
+                if (signal.symbol === symbol) {
+                  setSignal(signal);
+                  useStore.getState().setSignalError(null);
+                }
                 setLastUpdate(Date.now());
               }
               break;
 
             case 'alert_triggered':
-              // Handle alert triggered event
-              if (message.payload) {
-                console.log('Alert triggered via WebSocket:', message.payload);
-
-                // Dispatch custom event for the page component to handle
-                window.dispatchEvent(
-                  new CustomEvent('alert_triggered', {
-                    detail: message,
-                  })
-                );
-              }
+              notifyAlert(message.payload);
               break;
 
             case 'error':
@@ -134,13 +129,13 @@ export function useWebSocket(symbol: string, style: 'swing' | 'scalp' = 'swing')
       };
 
       ws.onerror = (error) => {
+        if (ws !== wsRef.current) return;
         // Browser WebSocket errors do not expose useful details. Keep this as a
         // debug warning and let onclose drive reconnects to avoid toast spam while
         // the backend is starting or unavailable.
         console.warn('WebSocket connection issue:', {
           type: error.type,
           timestamp: new Date().toISOString(),
-          url: ws.url,
           readyState: ws.readyState,
         });
         setWsConnected(false);
@@ -211,10 +206,15 @@ export function useWebSocket(symbol: string, style: 'swing' | 'scalp' = 'swing')
 
   // Connect when symbol changes
   useEffect(() => {
-    disconnect();
-    connect();
+    const reconnect = () => {
+      disconnect();
+      connect();
+    };
+    reconnect();
+    window.addEventListener('session-changed', reconnect);
 
     return () => {
+      window.removeEventListener('session-changed', reconnect);
       disconnect();
     };
   }, [symbol, connect, disconnect]);

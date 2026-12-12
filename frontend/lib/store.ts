@@ -335,7 +335,8 @@ interface AppState {
 
   // Current price
   currentPrice: number | null;
-  setCurrentPrice: (price: number | null) => void;
+  priceSource: DataSource | null;
+  setCurrentPrice: (price: number | null, source?: DataSource) => void;
 
   // Health status
   health: HealthData | null;
@@ -426,6 +427,7 @@ export const useStore = create<AppState>((set) => ({
             symbol,
             candles: emptyCandles(),
             currentPrice: null,
+            priceSource: null,
             signal: null,
             ictMap: null,
             dataSource: null,
@@ -559,7 +561,9 @@ export const useStore = create<AppState>((set) => ({
 
   // Current price
   currentPrice: null,
-  setCurrentPrice: (currentPrice) => set({ currentPrice }),
+  priceSource: null,
+  setCurrentPrice: (currentPrice, source) =>
+    set({ currentPrice, priceSource: currentPrice == null ? null : (source ?? null) }),
 
   // Health status
   health: null,

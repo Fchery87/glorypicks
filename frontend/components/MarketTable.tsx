@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Plus, X } from 'lucide-react';
 import { useStore } from '@/lib/store';
+import { pollMarket } from '@/lib/realtime';
 import { changeList, useActiveList } from '@/lib/watchlist';
 import { dataSourceLabel, summarizeDataSources } from '@/lib/dataSource';
 import { getBars, getSignal, type Style } from '@/hooks/useTerminal';
@@ -148,6 +149,7 @@ function Spark({ bars }: { bars: Candle[] }) {
 
 interface Snapshot {
   price?: number;
+  priceSource?: DataSource;
   bars?: Candle[];
   source?: DataSource;
   signal?: Signal;
@@ -165,13 +167,17 @@ function Rows({
   const selected = useStore((s) => s.symbol);
   const interval = useStore((s) => s.charts[0].interval);
   const selectedPrice = useStore((s) => s.currentPrice);
+  const selectedSource = useStore((s) => s.priceSource);
   const key = symbols.join(',');
   const onUpdate = useCallback(
-    ({ symbol, price, signal }: SymbolRealtimeUpdate) => {
+    ({ symbol, price, signal, message }: SymbolRealtimeUpdate) => {
       if (price == null && (!signal || style !== 'swing')) return;
       setData((old) => ({
         ...old,
-        [symbol]: { ...old[symbol], ...(price != null ? { price } : { signal }) },
+        [symbol]: {
+          ...old[symbol],
+          ...(price != null ? { price, priceSource: message.source } : { signal }),
+        },
       }));
     },
     [style]
@@ -179,9 +185,7 @@ function Rows({
   useMultiSymbolWebSocket(symbols, { onUpdate });
   useEffect(() => {
     if (!key) return;
-    const controller = new AbortController();
-    const { signal } = controller;
-    async function load() {
+    return pollMarket(async (signal) => {
       await Promise.all(
         key.split(',').map(async (symbol) => {
           const [day, analysis] = await Promise.all([
@@ -195,27 +199,30 @@ function Rows({
               ...old[symbol],
               bars: day?.candles.slice(-40),
               source: day?.source,
-              signal: analysis ?? undefined,
+              signal:
+                analysis &&
+                old[symbol]?.signal &&
+                Date.parse(old[symbol].signal!.updated_at) > Date.parse(analysis.updated_at)
+                  ? old[symbol].signal
+                  : (analysis ?? undefined),
             },
           }));
         })
       );
-    }
-    void load();
-    const timer = setInterval(load, 60000);
-    return () => {
-      controller.abort();
-      clearInterval(timer);
-    };
+    });
   }, [key, style, interval]);
   return (
     <>
       {symbols.map((symbol) => {
-        const { bars = [], price, signal, source } = data[symbol] ?? {};
+        const { bars = [], price, priceSource, signal, source } = data[symbol] ?? {};
+        const primary = symbol === selected && selectedPrice != null;
+        const tickSource = primary ? selectedSource : priceSource;
         const last =
-          (source === 'demo' ? undefined : symbol === selected ? selectedPrice : price) ??
-          bars[bars.length - 1]?.c;
+          source === 'demo' && bars.length
+            ? bars[bars.length - 1].c
+            : ((primary ? selectedPrice : price) ?? bars[bars.length - 1]?.c);
         const provider = summarizeDataSources([
+          ...(tickSource ? [tickSource] : []),
           ...(source ? [source] : []),
           ...Object.values(signal?.data_sources ?? {}),
         ]);
@@ -241,7 +248,12 @@ function Rows({
               </span>
             </b>
             <span>{quote(last)}</span>
-            <Change price={last} previous={bars[bars.length - 2]?.c} />
+            <Change
+              price={last}
+              previous={
+                tickSource === 'demo' && source !== 'demo' ? undefined : bars[bars.length - 2]?.c
+              }
+            />
             <span>
               <Spark bars={bars} />
             </span>

@@ -41,8 +41,8 @@ export async function changeList(
     return true;
   }
   const now = new Date().toISOString();
-  const saved: Watchlist = response?.ok
-    ? await response.json()
+  const saved: Watchlist | null = response?.ok
+    ? await response.json().catch(() => null)
     : {
         id: list?.id ?? `wl-${Date.now()}`,
         user_id: 'local-user',
@@ -51,6 +51,10 @@ export async function changeList(
         name,
         symbols,
       };
+  if (!saved?.id || !Array.isArray(saved.symbols) || !saved.name) {
+    addToast('Could not confirm the watchlist save. Please retry.', 'error');
+    return false;
+  }
   if (list) updateWatchlist(saved);
   else addWatchlist(saved);
   setSelectedWatchlist(saved.id);

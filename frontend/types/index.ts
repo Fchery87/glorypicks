@@ -225,6 +225,7 @@ export interface WebSocketMessage {
     | 'error';
   symbol?: string;
   ts?: number;
+  source?: DataSource;
   timestamp?: number;
   price?: number;
   interval?: Interval;

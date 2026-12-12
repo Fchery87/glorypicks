@@ -60,10 +60,12 @@ export function Quote({ onAlert }: { onAlert: () => void }) {
   const bar = series[series.length - 1];
   const streamed = useStore((s) => s.currentPrice);
   // Demo ticks and candles are generated independently. Quote the plotted series.
+  const priceSource = useStore((s) => s.priceSource);
   const demo = useStore((s) => s.dataSource === 'demo');
-  const price = demo ? bar?.c : (streamed ?? bar?.c);
+  const price = demo && bar ? bar.c : (streamed ?? bar?.c);
   const source = useStore((s) =>
     summarizeDataSources([
+      ...(s.priceSource ? [s.priceSource] : []),
       ...(s.dataSource ? [s.dataSource] : []),
       ...Object.values(s.signal?.data_sources ?? {}),
       ...(s.ictMap?.source ? [s.ictMap.source] : []),
@@ -78,8 +80,11 @@ export function Quote({ onAlert }: { onAlert: () => void }) {
     setSaving(true);
     const symbols =
       saved && list ? list.symbols.filter((s) => s !== symbol) : [...(list?.symbols ?? []), symbol];
-    await changeList(list, { symbols });
-    setSaving(false);
+    try {
+      await changeList(list, { symbols });
+    } finally {
+      setSaving(false);
+    }
   }
   return (
     <div className="ledger-quote">
@@ -117,7 +122,10 @@ export function Quote({ onAlert }: { onAlert: () => void }) {
             {price != null && !/^[A-Z]{6}$/.test(symbol) ? '$' : ''}
             {quote(price)}
           </b>
-          <Change price={price} previous={series[series.length - 2]?.c} />
+          <Change
+            price={price}
+            previous={priceSource === 'demo' && !demo ? undefined : series[series.length - 2]?.c}
+          />
         </div>
       </div>
       <dl>

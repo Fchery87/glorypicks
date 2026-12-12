@@ -166,7 +166,7 @@ async def setup_provider_stream(
                             {
                                 "type": "alert_triggered",
                                 "symbol": update_symbol,
-                                "payload": triggered.model_dump(),
+                                "payload": triggered.model_dump(mode="json"),
                             }
                         )
         except Exception as e:
@@ -226,7 +226,7 @@ async def stream_signal_updates(
             try:
                 signal = await compute_signal(symbol)
                 await websocket.send_json(
-                    {"type": "signal", "symbol": symbol, "payload": signal.model_dump()}
+                    {"type": "signal", "symbol": symbol, "payload": signal.model_dump(mode="json")}
                 )
 
                 if session_id is not None:
@@ -242,7 +242,7 @@ async def stream_signal_updates(
                                 {
                                     "type": "alert_triggered",
                                     "symbol": symbol,
-                                    "payload": triggered.model_dump(),
+                                    "payload": triggered.model_dump(mode="json"),
                                 }
                             )
                             logger.info(

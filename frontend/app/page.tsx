@@ -89,6 +89,15 @@ export default function HomePage() {
               <>
                 <p className="ledger-label">
                   {symbol} · {interval} map · {style} signal
+                  {map && (
+                    <>
+                      {' '}
+                      · Map updated{' '}
+                      <time dateTime={map.updated_at}>
+                        {new Date(map.updated_at).toLocaleTimeString()}
+                      </time>
+                    </>
+                  )}
                 </p>
                 <ICTMapPanel
                   ictMap={map}
@@ -97,6 +106,7 @@ export default function HomePage() {
                   minRiskReward={minRiskReward}
                   onMinRiskRewardChange={setMinRiskReward}
                 />
+                {loading && <p role="status">Refreshing analysis…</p>}
                 {mapError && (
                   <p role="alert" className="text-error">
                     {mapError}{' '}

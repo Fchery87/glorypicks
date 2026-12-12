@@ -1,12 +1,16 @@
 """Focused tests for multi-symbol WebSocket subscription parsing."""
 
 import asyncio
+import json
 from typing import Any
+from unittest.mock import AsyncMock
 
+import pytest
 from fastapi.testclient import TestClient
 
 from app.auth import issue_token
 from app.main import app
+from app.models.alert import AlertTriggered
 from app.routers import websocket as websocket_router
 
 
@@ -63,3 +67,21 @@ def test_websocket_private_scope_uses_only_valid_signed_token(monkeypatch: Any) 
             socket.receive_json()
 
     assert captured == ["websocket-owner", None]
+
+
+@pytest.mark.asyncio
+async def test_triggered_alert_can_be_sent_as_websocket_json(monkeypatch: Any) -> None:
+    alert = AlertTriggered(
+        alert_id="example", symbol="AAPL", alert_type="price_above", message="Price crossed"
+    )
+    socket = AsyncMock()
+    provider = AsyncMock()
+    monkeypatch.setattr(websocket_router.settings, "FINNHUB_API_KEY", "test_key")
+    monkeypatch.setattr(websocket_router.finnhub_ws_manager, "get_client", provider)
+    monkeypatch.setattr(websocket_router.alert_service, "check_price", lambda *a, **kw: [alert])
+    await websocket_router.setup_provider_stream("AAPL", socket, "websocket-owner")
+    on_price = provider.await_args.args[1]
+    await on_price({"type": "price", "symbol": "AAPL", "price": 110})
+    message = json.loads(json.dumps(socket.send_json.await_args.args[0]))
+    assert message["type"] == "alert_triggered"
+    assert message["payload"] == alert.model_dump(mode="json")

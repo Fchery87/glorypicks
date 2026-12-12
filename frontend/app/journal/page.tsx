@@ -816,7 +816,10 @@ export default function JournalPage() {
 
       {/* Create Trade Dialog */}
       <Dialog open={isCreateDialogOpen} onOpenChange={setIsCreateDialogOpen}>
-        <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+        <DialogContent
+          aria-label="New Trade Entry"
+          className="max-w-2xl max-h-[90vh] overflow-y-auto"
+        >
           <DialogHeader>
             <DialogTitle>New Trade Entry</DialogTitle>
           </DialogHeader>
@@ -1096,7 +1099,7 @@ export default function JournalPage() {
 
       {/* Close Trade Dialog */}
       <Dialog open={!!isClosingTrade} onOpenChange={() => setIsClosingTrade(null)}>
-        <DialogContent>
+        <DialogContent aria-label="Close Trade">
           <DialogHeader>
             <DialogTitle>Close Trade</DialogTitle>
           </DialogHeader>
