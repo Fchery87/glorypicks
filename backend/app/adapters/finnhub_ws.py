@@ -96,6 +96,7 @@ class FinnhubWebSocket:
                             await callback(
                                 {
                                     "type": "price",
+                                    "source": "finnhub",
                                     "symbol": trade.get("s"),
                                     "price": trade.get("p"),
                                     "volume": trade.get("v"),

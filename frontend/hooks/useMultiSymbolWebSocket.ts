@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { getSessionToken } from '@/lib/session';
+import { notifyAlert } from '@/lib/realtime';
 import type { Signal, WebSocketMessage } from '@/types';
 
 const WS_URL = process.env.NEXT_PUBLIC_WS_URL || 'ws://localhost:8000';
@@ -51,13 +52,19 @@ export function useMultiSymbolWebSocket(
       const socket = new WebSocket(buildMultiSymbolWebSocketUrl(symbolsKey.split(',')));
       socketRef.current = socket;
       socket.onopen = () => {
+        if (disposed || socket !== socketRef.current) return;
         attemptRef.current = 0;
         setConnected(true);
         options.onOffline?.(false);
       };
       socket.onmessage = (event) => {
+        if (disposed || socket !== socketRef.current) return;
         try {
           const message = JSON.parse(event.data) as WebSocketMessage;
+          if (message.type === 'alert_triggered') {
+            notifyAlert(message.payload);
+            return;
+          }
           if (message.symbol) {
             options.onUpdate?.({
               symbol: message.symbol,
@@ -71,10 +78,12 @@ export function useMultiSymbolWebSocket(
         }
       };
       socket.onerror = () => {
+        if (disposed || socket !== socketRef.current) return;
         setConnected(false);
         options.onOffline?.(true);
       };
       socket.onclose = () => {
+        if (socket !== socketRef.current) return;
         setConnected(false);
         if (!disposed) {
           options.onOffline?.(true);
@@ -83,8 +92,15 @@ export function useMultiSymbolWebSocket(
         }
       };
     };
+    const reconnect = () => {
+      if (retryRef.current) clearTimeout(retryRef.current);
+      socketRef.current?.close(1000);
+      connect();
+    };
     connect();
+    window.addEventListener('session-changed', reconnect);
     return () => {
+      window.removeEventListener('session-changed', reconnect);
       disposed = true;
       if (retryRef.current) clearTimeout(retryRef.current);
       socketRef.current?.close(1000);

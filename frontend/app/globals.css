@@ -1,884 +1,160 @@
 @import 'tailwindcss';
+@import './ledger.css';
 
-@theme {
-  /* GloryPicks v3: institutional signal cockpit — refined for v3 */
-  /* Surfaces */
-  --color-bg-primary: #050608;
-  --color-bg-secondary: #0a0d11;
-  --color-bg-tertiary: #10141a;
-  --color-bg-elevated: #161b22;
-  --color-bg-panel: #0c1015;
-
-  /* Borders */
-  --color-border-subtle: #1b212b;
-  --color-border-default: #2a3340;
-  --color-border-strong: #4a5462;
-
-  /* Text */
-  --color-text-primary: #f6f1e6;
-  --color-text-secondary: #aab1ba;
-  --color-text-tertiary: #6a727c;
-
-  /* Accents — keep warm gold signature, sharpen saturation */
-  --color-accent-primary: #d9b86c;
-  --color-accent-primary-soft: #e6cd92;
-  --color-accent-bullish: #2dd474;
-  --color-accent-bearish: #ff5f73;
-  --color-accent-neutral: #94a3b8;
-  --color-accent-cyan: #5eead4;
-  --color-accent-amber: #f4c95d;
-  --color-accent-violet: #a78bfa;
-
-  /* Functional */
-  --color-success: #2dd474;
-  --color-warning: #f4c95d;
-  --color-error: #ff5f73;
-  --color-info: #5ea0ff;
-
-  /* Shadcn compatibility */
-  --color-background: #050608;
-  --color-foreground: #f6f1e6;
-  --color-card: #10141a;
-  --color-card-foreground: #f6f1e6;
-  --color-popover: #10141a;
-  --color-popover-foreground: #f6f1e6;
-  --color-primary: #d9b86c;
-  --color-primary-foreground: #050608;
-  --color-secondary: #10141a;
-  --color-secondary-foreground: #f6f1e6;
-  --color-muted: #10141a;
-  --color-muted-foreground: #aab1ba;
-  --color-accent: #161b22;
-  --color-accent-foreground: #f6f1e6;
-  --color-destructive: #ff5f73;
-  --color-destructive-foreground: #f6f1e6;
-  --color-border: #1b212b;
-  --color-input: #2a3340;
-  --color-ring: #d9b86c;
-
-  /* Radii */
-  --radius-sm: 2px;
-  --radius-md: 4px;
-  --radius-lg: 8px;
-  --radius-xl: 14px;
-
-  /* Type */
-  --font-sans: var(--font-dm-sans), system-ui, sans-serif;
-  --font-mono: var(--font-jetbrains), ui-monospace, SFMono-Regular, Monaco, Consolas, monospace;
-
-  /* Motion — strong, custom easing curves per Emil's framework */
-  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
-  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
-  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
-  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
-  --duration-fast: 140ms;
-  --duration-base: 200ms;
-  --duration-slow: 320ms;
+/* Ledger — semantic inks, papers and rules for the DOM and canvas. */
+@theme static {
+  --color-bg-primary: #f8f6ed;
+  --color-bg-secondary: #f0f0e5;
+  --color-bg-tertiary: #e8e9dc;
+  --color-bg-elevated: #deded3;
+  --color-bg-panel: #fffdf6;
+  --color-border-subtle: #dcded4;
+  --color-border-default: #c8ccbf;
+  --color-border-strong: #8d9678;
+  --color-text-primary: #142d25;
+  --color-text-secondary: #515e54;
+  --color-text-tertiary: #58665c;
+  --color-accent-primary: #aa391b;
+  --color-accent-primary-soft: #933519;
+  --color-accent-bullish: #00724e;
+  --color-accent-bearish: #b13424;
+  --color-accent-neutral: var(--color-text-secondary);
+  --color-accent-cyan: #126358;
+  --color-accent-amber: #835111;
+  --color-accent-violet: #695678;
+  --color-success: var(--color-accent-bullish);
+  --color-warning: var(--color-accent-amber);
+  --color-error: var(--color-accent-bearish);
+  --color-info: var(--color-accent-cyan);
+  --color-background: var(--color-bg-primary);
+  --color-foreground: var(--color-text-primary);
+  --color-card: var(--color-bg-panel);
+  --color-card-foreground: var(--color-text-primary);
+  --color-popover: var(--color-bg-panel);
+  --color-popover-foreground: var(--color-text-primary);
+  --color-primary: #19382b;
+  --color-primary-foreground: #fffdf6;
+  --color-secondary: var(--color-bg-secondary);
+  --color-secondary-foreground: var(--color-text-primary);
+  --color-muted: var(--color-bg-tertiary);
+  --color-muted-foreground: var(--color-text-secondary);
+  --color-accent: var(--color-bg-elevated);
+  --color-accent-foreground: var(--color-text-primary);
+  --color-destructive: var(--color-error);
+  --color-destructive-foreground: var(--color-bg-panel);
+  --color-border: var(--color-border-default);
+  --color-input: var(--color-border-default);
+  --color-ring: var(--color-accent-primary);
+  --radius-*: initial;
+  --font-display: Georgia, 'Times New Roman', serif;
+  --font-sans: var(--font-dm-sans), 'Segoe UI', sans-serif;
+  --font-mono: var(--font-jetbrains), Consolas, monospace;
 }
 
+html.light {
+  color-scheme: light;
+}
+html.dark {
+  color-scheme: dark;
+  --color-bg-primary: #0e1916;
+  --color-bg-secondary: #162620;
+  --color-bg-tertiary: #20362e;
+  --color-bg-elevated: #2b433a;
+  --color-bg-panel: #192e26;
+  --color-border-subtle: #253b33;
+  --color-border-default: #385147;
+  --color-border-strong: #819b8e;
+  --color-text-primary: #f5f1df;
+  --color-text-secondary: #bfd0c5;
+  --color-text-tertiary: #a0b7aa;
+  --color-accent-primary: #ff996d;
+  --color-accent-primary-soft: #ffb793;
+  --color-accent-bullish: #65d5a0;
+  --color-accent-bearish: #ff8273;
+  --color-accent-cyan: #8edaca;
+  --color-accent-amber: #efbe75;
+  --color-accent-violet: #ccbadf;
+  --color-primary: #c1e3cc;
+  --color-primary-foreground: #10251c;
+}
 @layer base {
   * {
-    border-color: var(--color-border);
-  }
-
-  html {
-    background-color: var(--color-bg-primary);
-    color: var(--color-text-primary);
-    font-feature-settings:
-      'rlig' 1,
-      'calt' 1,
-      'ss01' 1;
-    -webkit-font-smoothing: antialiased;
-    -moz-osx-font-smoothing: grayscale;
-    text-rendering: optimizeLegibility;
-  }
-
-  html.dark {
-    color-scheme: dark;
-  }
-
-  body {
-    background-color: var(--color-bg-primary);
-    color: var(--color-text-primary);
-    min-height: 100vh;
-  }
-
-  html.light {
-    color-scheme: light;
-
-    --color-bg-primary: #f6f1e6;
-    --color-bg-secondary: #ece5d4;
-    --color-bg-tertiary: #fdf9ee;
-    --color-bg-elevated: #e3d9c1;
-    --color-bg-panel: #f7f1e2;
-
-    --color-border-subtle: #dccfb6;
-    --color-border-default: #c5b59a;
-    --color-border-strong: #8e7e63;
-
-    --color-text-primary: #1a140a;
-    --color-text-secondary: #4f4636;
-    --color-text-tertiary: #80745c;
-
-    --color-accent-primary: #8c6920;
-    --color-accent-primary-soft: #a78537;
-    --color-accent-bullish: #0a7a3d;
-    --color-accent-bearish: #b4233a;
-    --color-accent-neutral: #64748b;
-    --color-accent-cyan: #047a76;
-    --color-accent-amber: #a66e05;
-    --color-accent-violet: #6d3fc4;
-
-    --color-background: #f6f1e6;
-    --color-foreground: #1a140a;
-    --color-card: #fdf9ee;
-    --color-card-foreground: #1a140a;
-    --color-popover: #fdf9ee;
-    --color-popover-foreground: #1a140a;
-    --color-primary: #8c6920;
-    --color-primary-foreground: #fdf9ee;
-    --color-secondary: #ece5d4;
-    --color-secondary-foreground: #1a140a;
-    --color-muted: #ece5d4;
-    --color-muted-foreground: #4f4636;
-    --color-accent: #e3d9c1;
-    --color-accent-foreground: #1a140a;
-    --color-destructive: #b4233a;
-    --color-destructive-foreground: #fdf9ee;
-    --color-border: #dccfb6;
-    --color-input: #c5b59a;
-    --color-ring: #8c6920;
-  }
-
-  ::selection {
-    background-color: color-mix(in oklch, var(--color-accent-primary) 26%, transparent);
-    color: var(--color-text-primary);
-  }
-
-  :focus-visible {
-    outline: none;
-    box-shadow:
-      0 0 0 2px var(--color-ring),
-      0 0 0 4px var(--color-bg-primary);
-  }
-
-  ::-webkit-scrollbar {
-    width: 6px;
-    height: 6px;
-  }
-  ::-webkit-scrollbar-track {
-    background-color: transparent;
-  }
-  ::-webkit-scrollbar-thumb {
-    background-color: var(--color-border-default);
-    border-radius: 999px;
-  }
-  ::-webkit-scrollbar-thumb:hover {
-    background-color: var(--color-border-strong);
-  }
-  * {
+    border-color: var(--color-border-default);
     scrollbar-width: thin;
-    scrollbar-color: var(--color-border-default) transparent;
+    scrollbar-color: var(--color-border-strong) transparent;
   }
-}
-
-@layer components {
-  /* Data text — tabular numbers for stability across tick updates */
-  .font-data {
-    font-family: var(--font-mono);
-    font-variant-numeric: tabular-nums;
-    letter-spacing: -0.01em;
-  }
-
-  /* ---------- Card primitives ---------- */
-
-  /* Refined card — subtle gradient sheen, crisp 1px borders, faint inner highlight */
-  .card-base {
-    position: relative;
-    overflow: hidden;
-    background: linear-gradient(
-      180deg,
-      color-mix(in oklch, var(--color-bg-tertiary) 92%, white 8%) 0%,
-      var(--color-bg-secondary) 100%
-    );
-    border: 1px solid color-mix(in oklch, var(--color-border-subtle) 88%, white 12%);
-    border-radius: var(--radius-lg);
-    box-shadow:
-      0 1px 0 0 color-mix(in oklch, white 5%, transparent) inset,
-      0 24px 60px -28px rgba(0, 0, 0, 0.6);
-    transition:
-      border-color var(--duration-base) var(--ease-out),
-      transform var(--duration-base) var(--ease-out);
-  }
-
-  .card-base::before {
-    content: '';
-    position: absolute;
-    inset: 0;
-    pointer-events: none;
-    background: radial-gradient(
-      circle at top right,
-      color-mix(in oklch, var(--color-accent-primary) 4%, transparent) 0%,
-      transparent 50%
-    );
-    opacity: 0.9;
-  }
-
-  .panel {
-    background: linear-gradient(180deg, var(--color-bg-panel), var(--color-bg-secondary));
-    border: 1px solid var(--color-border-subtle);
-    border-radius: var(--radius-lg);
-  }
-
-  /* ---------- Premium command surface (hero panels) ---------- */
-  .command-surface {
-    position: relative;
-    overflow: hidden;
-    border: 1px solid color-mix(in oklch, var(--color-border-default) 70%, white 30%);
-    border-radius: 18px;
-    background:
-      linear-gradient(
-        135deg,
-        color-mix(in oklch, var(--color-accent-primary) 10%, transparent) 0%,
-        transparent 28%
-      ),
-      linear-gradient(
-        180deg,
-        color-mix(in oklch, var(--color-bg-tertiary) 94%, transparent) 0%,
-        color-mix(in oklch, var(--color-bg-secondary) 96%, transparent) 100%
-      );
-    box-shadow:
-      0 1px 0 0 rgba(255, 255, 255, 0.05) inset,
-      0 30px 80px -20px rgba(0, 0, 0, 0.55);
-  }
-
-  /* Terminal grid lines — stronger opacity for cockpit feel */
-  .command-surface::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-    pointer-events: none;
-    background-image: linear-gradient(rgba(255, 255, 255, 0.045) 1px, transparent 1px);
-    background-size: 100% 32px;
-    opacity: 0.3;
-    mask-image: linear-gradient(180deg, black 0%, transparent 80%);
-    -webkit-mask-image: linear-gradient(180deg, black 0%, transparent 80%);
-  }
-
-  html.light .command-surface,
-  html.light .card-base {
-    box-shadow:
-      0 1px 0 0 rgba(255, 255, 255, 0.65) inset,
-      0 18px 40px -18px rgba(82, 60, 28, 0.22);
-  }
-  html.light .command-surface::after {
-    background-image: linear-gradient(rgba(23, 20, 15, 0.05) 1px, transparent 1px);
-    opacity: 0.4;
-  }
-
-  /* ---------- Metric tile — a refined stat card ---------- */
-  .metric-tile {
-    position: relative;
-    border: 1px solid var(--color-border-subtle);
-    border-radius: 12px;
-    background: linear-gradient(180deg, rgba(255, 255, 255, 0.035), rgba(255, 255, 255, 0.01));
-    box-shadow: 0 1px 0 0 rgba(255, 255, 255, 0.045) inset;
-    transition:
-      border-color var(--duration-base) var(--ease-out),
-      transform var(--duration-base) var(--ease-out);
-  }
-
-  @media (hover: hover) and (pointer: fine) {
-    .metric-tile:hover {
-      border-color: color-mix(
-        in oklch,
-        var(--color-accent-primary) 35%,
-        var(--color-border-subtle)
-      );
-      transform: translateY(-1px);
-    }
-  }
-
-  /* ---------- Typographic helpers ---------- */
-  .section-eyebrow {
-    font-family: var(--font-mono);
-    font-size: 0.66rem;
-    line-height: 1;
-    text-transform: uppercase;
-    letter-spacing: 0.18em;
-    color: var(--color-text-tertiary);
-    font-weight: 500;
-  }
-
-  .display-numeral {
-    font-family: var(--font-mono);
-    font-variant-numeric: tabular-nums;
-    letter-spacing: -0.04em;
-    line-height: 0.95;
-    font-weight: 500;
-  }
-
-  /* ---------- Live status / dot ---------- */
-  .live-dot {
-    position: relative;
-    width: 0.5rem;
-    height: 0.5rem;
-    border-radius: 999px;
-    background: var(--color-accent-bullish);
-    box-shadow:
-      0 0 0 3px color-mix(in oklch, var(--color-accent-bullish) 18%, transparent),
-      0 0 16px var(--color-accent-bullish);
-  }
-  .live-dot::after {
-    content: '';
-    position: absolute;
-    inset: -3px;
-    border-radius: 999px;
-    border: 1px solid color-mix(in oklch, var(--color-accent-bullish) 50%, transparent);
-    animation: livePulse 2.2s var(--ease-out) infinite;
-  }
-
-  @keyframes livePulse {
-    0% {
-      transform: scale(0.9);
-      opacity: 0.8;
-    }
-    100% {
-      transform: scale(1.7);
-      opacity: 0;
-    }
-  }
-
-  /* ---------- Divider ---------- */
-  .precision-divider {
-    height: 1px;
-    background: linear-gradient(
-      90deg,
-      transparent 0%,
-      var(--color-border-default) 50%,
-      transparent 100%
-    );
-  }
-
-  /* ---------- Status chip (pill) ---------- */
-  .status-chip {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.5rem;
-    padding: 0.375rem 0.75rem;
-    font-family: var(--font-mono);
-    font-size: 0.7rem;
-    text-transform: uppercase;
-    letter-spacing: 0.14em;
-    color: var(--color-text-secondary);
-    background: color-mix(in oklch, var(--color-bg-tertiary) 90%, transparent);
-    border: 1px solid var(--color-border-subtle);
-    border-radius: 999px;
-  }
-
-  /* ---------- Ticker tape (scrolling) ---------- */
-  .ticker-tape {
-    position: relative;
-    overflow: hidden;
-    border-block: 1px solid var(--color-border-subtle);
-    background: color-mix(in oklch, var(--color-bg-secondary) 80%, transparent);
-    mask-image: linear-gradient(90deg, transparent 0%, black 6%, black 94%, transparent 100%);
-  }
-
-  .ticker-tape__track {
-    display: flex;
-    width: max-content;
-    gap: 2.5rem;
-    padding: 0.5rem 0;
-    animation: tickerScroll 60s linear infinite;
-  }
-
-  @keyframes tickerScroll {
-    from {
-      transform: translateX(0);
-    }
-    to {
-      transform: translateX(-50%);
-    }
-  }
-
-  /* ---------- App shell background — subtle, almost invisible ---------- */
-  .app-shell {
-    position: relative;
-    isolation: isolate;
-  }
-  .app-shell::before {
-    content: '';
-    position: fixed;
-    inset: 0;
-    z-index: -1;
-    pointer-events: none;
-    background:
-      radial-gradient(
-        ellipse 80% 50% at 50% 0%,
-        color-mix(in oklch, var(--color-accent-primary) 8%, transparent) 0%,
-        transparent 60%
-      ),
-      radial-gradient(
-        ellipse 60% 40% at 100% 100%,
-        color-mix(in oklch, var(--color-accent-cyan) 6%, transparent) 0%,
-        transparent 60%
-      );
-  }
-
-  /* ---------- Buttons ---------- */
-  .btn-base {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    padding: 0.5rem 1rem;
-    font-size: 0.875rem;
-    font-weight: 500;
-    border-radius: var(--radius-sm);
-    transition:
-      transform 140ms var(--ease-out),
-      background-color 140ms var(--ease-out),
-      border-color 140ms var(--ease-out),
-      color 140ms var(--ease-out);
-  }
-  .btn-base:focus-visible {
-    outline: none;
-    box-shadow: 0 0 0 2px color-mix(in oklch, var(--color-accent-primary) 60%, transparent);
-  }
-  .btn-base:disabled {
-    opacity: 0.5;
-    pointer-events: none;
-  }
-  @media (hover: hover) and (pointer: fine) {
-    .btn-base:hover {
-      transform: translateY(-1px);
-    }
-  }
-  .btn-base:active {
-    transform: scale(0.97);
-  }
-
-  /* ---------- Inputs ---------- */
-  .input-base {
-    background-color: var(--color-bg-secondary);
-    border: 1px solid var(--color-border-default);
-    border-radius: var(--radius-sm);
-    padding: 0.5rem 0.75rem;
-    font-size: 0.875rem;
-    color: var(--color-text-primary);
-    transition:
-      border-color 150ms var(--ease-out),
-      box-shadow 150ms var(--ease-out);
-  }
-  .input-base::placeholder {
-    color: var(--color-text-tertiary);
-  }
-  .input-base:focus-visible {
-    outline: none;
-    border-color: color-mix(in oklch, var(--color-accent-primary) 70%, var(--color-border-default));
-    box-shadow: 0 0 0 3px color-mix(in oklch, var(--color-accent-primary) 16%, transparent);
-  }
-
-  /* ---------- Labels & sections ---------- */
-  .label {
-    font-size: 0.7rem;
-    font-weight: 500;
-    text-transform: uppercase;
-    letter-spacing: 0.16em;
-    color: var(--color-text-secondary);
-  }
-
-  .section-header {
-    font-size: 1.125rem;
-    font-weight: 600;
-    color: var(--color-text-primary);
-    letter-spacing: -0.015em;
-  }
-
-  /* ---------- Price / change ---------- */
-  .price-display {
-    font-family: var(--font-mono);
-    font-size: 1.75rem;
-    font-weight: 500;
+  html,
+  body {
+    background: var(--color-bg-primary);
     color: var(--color-text-primary);
     font-variant-numeric: tabular-nums;
-    letter-spacing: -0.025em;
   }
-
-  .change-positive {
-    color: var(--color-accent-bullish);
+  button:not(:disabled),
+  select {
+    cursor: pointer;
+    touch-action: manipulation;
   }
-  .change-negative {
-    color: var(--color-accent-bearish);
+  button:disabled {
+    cursor: not-allowed;
   }
-
-  /* ---------- Signal badge variants ---------- */
-  .signal-buy {
-    background-color: color-mix(in oklch, var(--color-accent-bullish) 12%, transparent);
-    color: var(--color-accent-bullish);
-    border: 1px solid color-mix(in oklch, var(--color-accent-bullish) 36%, transparent);
-    box-shadow: 0 0 24px color-mix(in oklch, var(--color-accent-bullish) 12%, transparent);
+  select,
+  option {
+    background-color: var(--color-bg-primary);
+    color: var(--color-text-primary);
   }
-  .signal-sell {
-    background-color: color-mix(in oklch, var(--color-accent-bearish) 12%, transparent);
-    color: var(--color-accent-bearish);
-    border: 1px solid color-mix(in oklch, var(--color-accent-bearish) 36%, transparent);
-    box-shadow: 0 0 24px color-mix(in oklch, var(--color-accent-bearish) 12%, transparent);
+  :focus-visible {
+    outline: 2px solid var(--color-ring);
+    outline-offset: 3px;
   }
-  .signal-neutral {
-    background-color: color-mix(in oklch, var(--color-accent-neutral) 10%, transparent);
-    color: var(--color-accent-neutral);
-    border: 1px solid color-mix(in oklch, var(--color-accent-neutral) 32%, transparent);
-  }
-
-  /* ---------- Status indicators ---------- */
-  .status-online {
-    background-color: var(--color-accent-bullish);
-  }
-  .status-offline {
-    background-color: var(--color-error);
-  }
-  .status-warning {
-    background-color: var(--color-warning);
-  }
-
-  /* ---------- Hover affordance ---------- */
-  .hover-surface {
-    transition: background-color var(--duration-fast) var(--ease-out);
-  }
-  .hover-surface:hover {
-    background-color: var(--color-bg-elevated);
-  }
-
-  /* ---------- Divider ---------- */
-  .divider {
-    height: 1px;
-    background-color: var(--color-border-subtle);
-  }
-
-  /* ---------- Table ---------- */
-  .table-base {
-    width: 100%;
-    text-align: left;
-    border-collapse: collapse;
-  }
-  .table-base th {
-    font-size: 0.7rem;
-    font-weight: 500;
-    text-transform: uppercase;
-    letter-spacing: 0.14em;
-    color: var(--color-text-tertiary);
-    padding: 0.75rem 1rem;
-    border-bottom: 1px solid var(--color-border-subtle);
-  }
-  .table-base td {
-    padding: 0.75rem 1rem;
-    border-bottom: 1px solid var(--color-border-subtle);
-    font-size: 0.8125rem;
-  }
-  .table-base tr:hover td {
-    background-color: var(--color-bg-tertiary);
-  }
-
-  /* ---------- Sparkline / mini chart wrapper ---------- */
-  .sparkline {
-    width: 100%;
-    height: 28px;
-    overflow: visible;
-  }
-
-  /* ---------- Corner brackets (terminal frame) ---------- */
-  .corner-frame {
-    position: relative;
-  }
-  .corner-frame::before,
-  .corner-frame::after {
-    content: '';
-    position: absolute;
-    width: 10px;
-    height: 10px;
-    border: 1px solid color-mix(in oklch, var(--color-accent-primary) 50%, transparent);
-    pointer-events: none;
-  }
-  .corner-frame::before {
-    top: -1px;
-    left: -1px;
-    border-right: none;
-    border-bottom: none;
-  }
-  .corner-frame::after {
-    bottom: -1px;
-    right: -1px;
-    border-left: none;
-    border-top: none;
-  }
-
-  /* ---------- "Scan" highlight on price change ---------- */
-  @keyframes priceFlash {
-    0% {
-      background-color: transparent;
-    }
-    20% {
-      background-color: color-mix(in oklch, currentColor 12%, transparent);
-    }
-    100% {
-      background-color: transparent;
-    }
-  }
-  .flash-positive {
-    animation: priceFlash 700ms var(--ease-out);
-    color: var(--color-accent-bullish);
-  }
-  .flash-negative {
-    animation: priceFlash 700ms var(--ease-out);
-    color: var(--color-accent-bearish);
+  ::selection {
+    background: color-mix(in srgb, var(--color-accent-primary) 24%, transparent);
   }
 }
-
-@layer utilities {
-  .text-balance {
-    text-wrap: balance;
-  }
-  .tabular-nums {
-    font-variant-numeric: tabular-nums;
-  }
-
-  /* ---------- Skeleton shimmer ---------- */
-  .skeleton {
-    position: relative;
-    overflow: hidden;
-    background: var(--color-bg-tertiary);
-    border-radius: 4px;
-  }
-  .skeleton::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-    background: linear-gradient(
-      90deg,
-      transparent 0%,
-      color-mix(in oklch, white 5%, transparent) 50%,
-      transparent 100%
-    );
-    animation: skeletonShine 1.4s var(--ease-in-out) infinite;
-  }
-  @keyframes skeletonShine {
-    from {
-      transform: translateX(-100%);
-    }
-    to {
-      transform: translateX(100%);
-    }
-  }
-
-  /* ---------- Subtle background grid ---------- */
-  .bg-precision-grid {
-    background-image:
-      linear-gradient(rgba(255, 255, 255, 0.025) 1px, transparent 1px),
-      linear-gradient(90deg, rgba(255, 255, 255, 0.025) 1px, transparent 1px);
-    background-size: 64px 64px;
-  }
-
-  /* ---------- Glow on data emphasis ---------- */
-  .glow-bullish {
-    text-shadow: 0 0 18px color-mix(in oklch, var(--color-accent-bullish) 40%, transparent);
-  }
-  .glow-bearish {
-    text-shadow: 0 0 18px color-mix(in oklch, var(--color-accent-bearish) 40%, transparent);
-  }
-  .glow-primary {
-    text-shadow: 0 0 18px color-mix(in oklch, var(--color-accent-primary) 40%, transparent);
-  }
-
-  /* ---------- Ambient glow pulse (signal transitions) ---------- */
-  .glow-pulse-bullish {
-    animation: glowPulseBullish 2.5s var(--ease-in-out) infinite;
-  }
-  .glow-pulse-bearish {
-    animation: glowPulseBearish 2.5s var(--ease-in-out) infinite;
-  }
-  .glow-pulse-neutral {
-    animation: glowPulseNeutral 3s var(--ease-in-out) infinite;
-  }
-
-  @keyframes glowPulseBullish {
-    0%,
-    100% {
-      opacity: 0.5;
-      filter: blur(3xl);
-    }
-    50% {
-      opacity: 0.75;
-      filter: blur(3xl);
-    }
-  }
-  @keyframes glowPulseBearish {
-    0%,
-    100% {
-      opacity: 0.5;
-      filter: blur(3xl);
-    }
-    50% {
-      opacity: 0.75;
-      filter: blur(3xl);
-    }
-  }
-  @keyframes glowPulseNeutral {
-    0%,
-    100% {
-      opacity: 0.4;
-      filter: blur(3xl);
-    }
-    50% {
-      opacity: 0.6;
-      filter: blur(3xl);
-    }
-  }
-
-  /* ---------- Corner brackets — animated variant ---------- */
-  .corner-frame-animated::before,
-  .corner-frame-animated::after {
-    content: '';
-    position: absolute;
-    width: 14px;
-    height: 14px;
-    border: 1.5px solid color-mix(in oklch, var(--color-accent-primary) 60%, transparent);
-    pointer-events: none;
-    transition: all var(--duration-slow) var(--ease-out);
-  }
-  .corner-frame-animated::before {
-    top: -1px;
-    left: -1px;
-    border-right: none;
-    border-bottom: none;
-  }
-  .corner-frame-animated::after {
-    bottom: -1px;
-    right: -1px;
-    border-left: none;
-    border-top: none;
-  }
-  .corner-frame-animated:hover::before,
-  .corner-frame-animated:hover::after {
-    width: 20px;
-    height: 20px;
-    border-color: var(--color-accent-primary);
-  }
-
-  /* ---------- Status pulse (live indicators) ---------- */
-  .status-pulse {
-    position: relative;
-  }
-  .status-pulse::after {
-    content: '';
-    position: absolute;
-    inset: -2px;
-    border-radius: 999px;
-    border: 1px solid currentColor;
-    opacity: 0;
-    animation: statusPulseRing 2s var(--ease-out) infinite;
-  }
-
-  @keyframes statusPulseRing {
-    0% {
-      transform: scale(0.8);
-      opacity: 0.6;
-    }
-    100% {
-      transform: scale(1.6);
-      opacity: 0;
-    }
-  }
-
-  /* ---------- Reduced motion ---------- */
-  @media (prefers-reduced-motion: reduce) {
-    *,
-    *::before,
-    *::after {
-      animation-duration: 0.01ms !important;
-      animation-iteration-count: 1 !important;
-      transition-duration: 0.01ms !important;
-    }
-  }
-
-  .scrollbar-hide {
-    -ms-overflow-style: none;
-    scrollbar-width: none;
-  }
-  .scrollbar-hide::-webkit-scrollbar {
-    display: none;
-  }
+.card-base {
+  position: relative;
+  background: var(--color-bg-secondary);
+  border: 1px solid var(--color-border-default);
+  border-top: 2px solid var(--color-text-primary);
+  min-width: 0;
 }
-
-/* ---------- Toast animations (using custom easings) ---------- */
-@keyframes toast-enter {
-  from {
-    opacity: 0;
-    transform: translateY(100%) scale(0.96);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
+.card-base h3.text-h3,
+.ledger-title,
+.ledger-section-title {
+  font: 400 25px/1.12 var(--font-display);
+  letter-spacing: -0.04em;
 }
-@keyframes toast-leave {
-  from {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
-  to {
-    opacity: 0;
-    transform: translateY(100%) scale(0.96);
-  }
+.ledger-title {
+  font-size: clamp(36px, 4vw, 56px);
 }
-.toast-enter {
-  animation: toast-enter 240ms var(--ease-out) forwards;
+.section-eyebrow,
+.label,
+.ledger-label {
+  font: 500 11px/1.5 var(--font-mono);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--color-text-secondary);
 }
-.toast-leave {
-  animation: toast-leave 160ms var(--ease-in-out) forwards;
+.display-numeral,
+.font-data {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
 }
-
-/* ---------- Stagger reveal (used for hero tiles) ---------- */
-@keyframes riseIn {
-  from {
-    opacity: 0;
-    transform: translateY(8px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
+.text-body-sm {
+  font-size: 0.875rem;
 }
-.rise-in {
-  animation: riseIn 480ms var(--ease-out) both;
+.scrollbar-hide {
+  scrollbar-width: none;
 }
-.rise-in-1 {
-  animation-delay: 40ms;
+.rounded-full:not(.animate-spin),
+.rounded {
+  border-radius: 0;
 }
-.rise-in-2 {
-  animation-delay: 80ms;
-}
-.rise-in-3 {
-  animation-delay: 120ms;
-}
-.rise-in-4 {
-  animation-delay: 160ms;
-}
-.rise-in-5 {
-  animation-delay: 200ms;
-}
-.rise-in-6 {
-  animation-delay: 240ms;
-}
-
-/* ---------- Dropdown / popover entrance ---------- */
-@keyframes dropdownIn {
-  from {
-    opacity: 0;
-    transform: translateY(-4px) scale(0.98);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0) scale(1);
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0s !important;
+    animation-duration: 0s !important;
+    scroll-behavior: auto !important;
   }
 }

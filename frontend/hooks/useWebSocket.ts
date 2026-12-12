@@ -3,11 +3,12 @@
 import { useEffect, useRef, useCallback } from 'react';
 import { useStore } from '@/lib/store';
 import { getSessionToken } from '@/lib/session';
+import { notifyAlert } from '@/lib/realtime';
 import type { WebSocketMessage, Candle, Signal } from '@/types';
 
 const WS_URL = process.env.NEXT_PUBLIC_WS_URL || 'ws://localhost:8000';
 
-export function useWebSocket(symbol: string) {
+export function useWebSocket(symbol: string, style: 'swing' | 'scalp' = 'swing') {
   const wsRef = useRef<WebSocket | null>(null);
   const reconnectTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const heartbeatIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
@@ -21,7 +22,7 @@ export function useWebSocket(symbol: string) {
     setCurrentPrice,
     setLastUpdate,
     addToast,
-  } = useStore();
+  } = useStore.getState();
 
   const calculateLatency = useCallback(() => {
     const now = Date.now();
@@ -42,6 +43,7 @@ export function useWebSocket(symbol: string) {
       wsRef.current = ws;
 
       ws.onopen = () => {
+        if (ws !== wsRef.current) return;
         console.log('WebSocket connected');
         setWsConnected(true);
         setWsLatency(null);
@@ -60,6 +62,7 @@ export function useWebSocket(symbol: string) {
 
       ws.onmessage = (event) => {
         try {
+          if (ws !== wsRef.current || useStore.getState().symbol !== symbol) return;
           const message: WebSocketMessage = JSON.parse(event.data);
 
           switch (message.type) {
@@ -81,7 +84,7 @@ export function useWebSocket(symbol: string) {
             case 'price':
               // Handle price update
               if (message.price !== undefined) {
-                setCurrentPrice(message.price);
+                setCurrentPrice(message.price, message.source);
                 setLastUpdate(Date.now());
               }
               break;
@@ -97,25 +100,19 @@ export function useWebSocket(symbol: string) {
 
             case 'signal':
               // Handle signal update
-              if (message.payload) {
+              // The stream's unqualified signal is Swing. Scalp uses the styled HTTP response.
+              if (message.payload && style === 'swing') {
                 const signal = message.payload as Signal;
-                setSignal(signal);
+                if (signal.symbol === symbol) {
+                  setSignal(signal);
+                  useStore.getState().setSignalError(null);
+                }
                 setLastUpdate(Date.now());
               }
               break;
 
             case 'alert_triggered':
-              // Handle alert triggered event
-              if (message.payload) {
-                console.log('Alert triggered via WebSocket:', message.payload);
-
-                // Dispatch custom event for the page component to handle
-                window.dispatchEvent(
-                  new CustomEvent('alert_triggered', {
-                    detail: message,
-                  })
-                );
-              }
+              notifyAlert(message.payload);
               break;
 
             case 'error':
@@ -132,19 +129,20 @@ export function useWebSocket(symbol: string) {
       };
 
       ws.onerror = (error) => {
+        if (ws !== wsRef.current) return;
         // Browser WebSocket errors do not expose useful details. Keep this as a
         // debug warning and let onclose drive reconnects to avoid toast spam while
         // the backend is starting or unavailable.
         console.warn('WebSocket connection issue:', {
           type: error.type,
           timestamp: new Date().toISOString(),
-          url: ws.url,
           readyState: ws.readyState,
         });
         setWsConnected(false);
       };
 
       ws.onclose = (event) => {
+        if (ws !== wsRef.current) return;
         console.log('WebSocket disconnected:', {
           code: event.code,
           reason: event.reason || 'No reason provided',
@@ -176,6 +174,7 @@ export function useWebSocket(symbol: string) {
     }
   }, [
     symbol,
+    style,
     setWsConnected,
     setWsLatency,
     addCandle,
@@ -207,10 +206,15 @@ export function useWebSocket(symbol: string) {
 
   // Connect when symbol changes
   useEffect(() => {
-    disconnect();
-    connect();
+    const reconnect = () => {
+      disconnect();
+      connect();
+    };
+    reconnect();
+    window.addEventListener('session-changed', reconnect);
 
     return () => {
+      window.removeEventListener('session-changed', reconnect);
       disconnect();
     };
   }, [symbol, connect, disconnect]);

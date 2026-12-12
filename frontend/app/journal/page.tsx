@@ -55,6 +55,7 @@ import {
   Filter,
 } from 'lucide-react';
 import { JournalAnalyticsPanel } from '@/components/JournalAnalyticsPanel';
+import { Header } from '@/components/layout/Header';
 
 export default function JournalPage() {
   const currentTimeframe = useStore((state) => state.timeframe);
@@ -353,18 +354,16 @@ export default function JournalPage() {
 
   return (
     <div className="min-h-screen bg-bg-primary">
-      <div className="p-6 max-w-7xl mx-auto">
+      <Header />
+      <div className="ledger-width py-6">
         {/* Header */}
-        <div className="flex items-center justify-between mb-6">
+        <div className="flex flex-wrap gap-4 items-center justify-between mb-6">
           <div>
-            <h1 className="text-h1 font-bold text-text-primary flex items-center gap-3">
-              <BookOpen className="h-8 w-8 text-accent-primary" />
-              Trade Journal
-            </h1>
+            <h1 className="ledger-title">Trade journal</h1>
             <p className="text-text-secondary mt-1">Track your ICT trades and improve your edge</p>
           </div>
 
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-3">
             {/* Tier Indicator */}
             {tierLimits && (
               <div className="flex items-center gap-2 bg-bg-tertiary rounded-md px-4 py-2">
@@ -489,7 +488,7 @@ export default function JournalPage() {
           <CardContent className="p-4">
             <div className="flex items-center gap-2 mb-4">
               <Filter className="h-4 w-4 text-accent-primary" />
-              <h2 className="font-semibold text-text-primary">Review filters</h2>
+              <h2 className="ledger-section-title">Review filters</h2>
               {Object.values(filters).some((value) => value !== undefined) && (
                 <Button variant="ghost" size="sm" className="ml-auto" onClick={clearFilters}>
                   Clear filters
@@ -615,7 +614,7 @@ export default function JournalPage() {
         {tierLimits?.is_premium && (
           <Card className="mb-6">
             <CardContent className="p-4">
-              <h2 className="font-semibold text-text-primary mb-4">Review summary</h2>
+              <h2 className="ledger-section-title mb-4">Review summary</h2>
               {reviewError ? (
                 <p className="text-sm text-accent-bearish">{reviewError}</p>
               ) : reviewMetrics ? (
@@ -643,7 +642,7 @@ export default function JournalPage() {
         )}
 
         <Tabs value={activeTab} onValueChange={setActiveTab}>
-          <TabsList className="mb-6">
+          <TabsList className="mb-6 max-w-full overflow-x-auto">
             <TabsTrigger value="all">All Trades ({trades.length})</TabsTrigger>
             <TabsTrigger value="open">
               Open ({trades.filter((t) => t.status === 'open').length})
@@ -663,7 +662,7 @@ export default function JournalPage() {
                     Start tracking your ICT trades to analyze your performance and improve your
                     edge.
                   </p>
-                  <div className="flex gap-3">
+                  <div className="flex flex-wrap justify-center gap-3">
                     <Button onClick={() => setIsCreateDialogOpen(true)}>
                       <Plus className="h-4 w-4 mr-2" />
                       Add Your First Trade
@@ -817,7 +816,10 @@ export default function JournalPage() {
 
       {/* Create Trade Dialog */}
       <Dialog open={isCreateDialogOpen} onOpenChange={setIsCreateDialogOpen}>
-        <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+        <DialogContent
+          aria-label="New Trade Entry"
+          className="max-w-2xl max-h-[90vh] overflow-y-auto"
+        >
           <DialogHeader>
             <DialogTitle>New Trade Entry</DialogTitle>
           </DialogHeader>
@@ -1097,7 +1099,7 @@ export default function JournalPage() {
 
       {/* Close Trade Dialog */}
       <Dialog open={!!isClosingTrade} onOpenChange={() => setIsClosingTrade(null)}>
-        <DialogContent>
+        <DialogContent aria-label="Close Trade">
           <DialogHeader>
             <DialogTitle>Close Trade</DialogTitle>
           </DialogHeader>

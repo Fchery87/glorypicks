@@ -2,13 +2,11 @@
 
 import { useState, useEffect, useRef } from 'react';
 import { Header } from '@/components/layout/Header';
-import { StatusBar } from '@/components/layout/StatusBar';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
-import { TickerSearch } from '@/components/TickerSearch';
 import { useStore } from '@/lib/store';
 import { cn } from '@/lib/utils';
 import { downloadExport, importUserData, clearAllData, clearCache } from '@/lib/dataExport';
@@ -173,7 +171,8 @@ export function SettingsPage() {
   const [mobileTab, setMobileTab] = useState<SectionId>('notifications');
 
   // Get preferences and setter from store
-  const { preferences, setPreferences, addToast } = useStore();
+  const preferences = useStore((s) => s.preferences);
+  const { setPreferences, addToast } = useStore.getState();
 
   // Ref for file input
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -276,9 +275,7 @@ export function SettingsPage() {
 
   return (
     <div className="min-h-screen bg-bg-primary flex flex-col">
-      <Header>
-        <TickerSearch />
-      </Header>
+      <Header />
 
       <main className="flex-1 overflow-y-auto">
         <div className="max-w-6xl mx-auto p-4 lg:p-6 pb-24">
@@ -295,7 +292,7 @@ export function SettingsPage() {
 
           {/* Page Header */}
           <div className="mb-8">
-            <h1 className="text-3xl text-text-primary font-semibold mb-2">Settings</h1>
+            <h1 className="ledger-title mb-2">Settings</h1>
             <p className="text-text-secondary">
               Configure your GloryPicks dashboard preferences and integrations
             </p>
@@ -307,6 +304,7 @@ export function SettingsPage() {
               {settingsSections.map((section) => (
                 <button
                   key={section.id}
+                  aria-label={section.label}
                   onClick={() => {
                     setMobileTab(section.id);
                     scrollToSection(section.id);
@@ -349,7 +347,7 @@ export function SettingsPage() {
             </aside>
 
             {/* Settings Content */}
-            <div className="flex-1 space-y-6">
+            <div className="min-w-0 flex-1 space-y-6">
               {/* Notifications Section */}
               <Card id="notifications" className="scroll-mt-24">
                 <CardHeader>
@@ -574,23 +572,22 @@ export function SettingsPage() {
                         {
                           value: 'dark' as const,
                           label: 'Dark',
-                          description: 'Obsidian trading cockpit',
-                          preview: 'bg-[#050608] border-[#2B3542]',
-                          swatch: 'bg-[#D6B56D]',
+                          description: 'Ledger · deep forest',
+                          preview: 'preview-dark',
+                          swatch: 'preview-copper',
                         },
                         {
                           value: 'light' as const,
                           label: 'Light',
-                          description: 'Warm paper trading desk',
-                          preview: 'bg-[#F5F1E8] border-[#C7B99F]',
-                          swatch: 'bg-[#8F6B22]',
+                          description: 'Ledger · warm ivory',
+                          preview: 'preview-light',
+                          swatch: 'preview-rust',
                         },
                         {
                           value: 'system' as const,
                           label: 'System',
                           description: 'Follow device setting',
-                          preview:
-                            'bg-gradient-to-br from-[#050608] to-[#F5F1E8] border-border-default',
+                          preview: 'preview-system',
                           swatch: 'bg-accent-cyan',
                         },
                       ].map((themeOption) => {
@@ -599,6 +596,7 @@ export function SettingsPage() {
                         return (
                           <button
                             key={themeOption.value}
+                            aria-pressed={isSelected}
                             type="button"
                             onClick={() =>
                               setPreferences({ display: { theme: themeOption.value } })
@@ -950,8 +948,6 @@ export function SettingsPage() {
           </div>
         </div>
       </main>
-
-      <StatusBar />
 
       {/* Saved Toast */}
       {showSavedToast && (

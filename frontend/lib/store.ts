@@ -66,7 +66,7 @@ const defaultPreferences: UserPreferences = {
     emailNotifications: false,
   },
   display: {
-    theme: 'dark',
+    theme: 'light',
     chartShowVolume: true,
     chartShowGrid: true,
     compactMode: false,
@@ -145,6 +145,8 @@ export const loadPreferencesFromStorage = (): UserPreferences | null => {
         return null;
       }
     }
+
+    if (!['light', 'dark', 'system'].includes(prefs.display.theme)) prefs.display.theme = 'light';
 
     // Validate apiKeys object (optional, can be empty)
     if (!prefs.apiKeys || typeof prefs.apiKeys !== 'object') {
@@ -333,7 +335,8 @@ interface AppState {
 
   // Current price
   currentPrice: number | null;
-  setCurrentPrice: (price: number | null) => void;
+  priceSource: DataSource | null;
+  setCurrentPrice: (price: number | null, source?: DataSource) => void;
 
   // Health status
   health: HealthData | null;
@@ -400,10 +403,40 @@ interface AppState {
   setPreferences: (prefs: PreferencesUpdate) => void;
 }
 
+const emptyCandles = (): Record<Interval, Candle[]> => ({
+  '1m': [],
+  '5m': [],
+  '15m': [],
+  '30m': [],
+  '1h': [],
+  '2h': [],
+  '4h': [],
+  '1d': [],
+  '1w': [],
+  '1M': [],
+});
+
 export const useStore = create<AppState>((set) => ({
   // Symbol selection
   symbol: 'AAPL',
-  setSymbol: (symbol) => set({ symbol }),
+  setSymbol: (symbol) =>
+    set((state) =>
+      state.symbol === symbol
+        ? state
+        : {
+            symbol,
+            candles: emptyCandles(),
+            currentPrice: null,
+            priceSource: null,
+            signal: null,
+            ictMap: null,
+            dataSource: null,
+            lastUpdate: null,
+            signalError: null,
+            dataError: null,
+            ictMapError: null,
+          }
+    ),
 
   // Timeframe
   timeframe: '15m',
@@ -468,18 +501,7 @@ export const useStore = create<AppState>((set) => ({
     }),
 
   // Candle data
-  candles: {
-    '1m': [],
-    '5m': [],
-    '15m': [],
-    '30m': [],
-    '1h': [],
-    '2h': [],
-    '4h': [],
-    '1d': [],
-    '1w': [],
-    '1M': [],
-  },
+  candles: emptyCandles(),
   setCandles: (interval, candles) =>
     set((state) => ({
       candles: {
@@ -539,7 +561,9 @@ export const useStore = create<AppState>((set) => ({
 
   // Current price
   currentPrice: null,
-  setCurrentPrice: (currentPrice) => set({ currentPrice }),
+  priceSource: null,
+  setCurrentPrice: (currentPrice, source) =>
+    set({ currentPrice, priceSource: currentPrice == null ? null : (source ?? null) }),
 
   // Health status
   health: null,

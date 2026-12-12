@@ -6,7 +6,7 @@ import { CheckCircle, XCircle, AlertCircle, X } from 'lucide-react';
 
 interface ToastProps {
   message: string;
-  type?: 'error' | 'success' | 'info';
+  type?: 'error' | 'success' | 'info' | 'warning';
   onClose: () => void;
 }
 
@@ -20,6 +20,11 @@ export function Toast({ message, type = 'info', onClose }: ToastProps) {
   }, [onClose]);
 
   const styles = {
+    warning: {
+      bg: 'border-warning',
+      text: 'text-warning',
+      icon: <AlertCircle className="h-4 w-4" />,
+    },
     error: {
       bg: 'bg-error/10 border-error/30',
       text: 'text-error',
@@ -58,15 +63,15 @@ export function Toast({ message, type = 'info', onClose }: ToastProps) {
 }
 
 interface ToastContainerProps {
-  toasts: Array<{ id: string; message: string; type?: 'error' | 'success' | 'info' }>;
+  toasts: Array<{ id: string; message: string; type?: ToastProps['type'] }>;
   onRemove: (id: string) => void;
 }
 
 export function ToastContainer({ toasts, onRemove }: ToastContainerProps) {
   return (
-    <div className="fixed bottom-14 right-4 z-50 space-y-2 pointer-events-none">
+    <div role="status" className="fixed bottom-14 right-2 z-50 space-y-2 pointer-events-none">
       {toasts.map((toast) => (
-        <div key={toast.id} className="pointer-events-auto">
+        <div key={toast.id} className="pointer-events-auto bg-bg-panel">
           <Toast message={toast.message} type={toast.type} onClose={() => onRemove(toast.id)} />
         </div>
       ))}

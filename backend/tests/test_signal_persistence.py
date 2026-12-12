@@ -1,7 +1,10 @@
 """Candle fixtures and persistence checks for the signal path."""
 
+import asyncio
+
 from app.engine import SignalEngine
 from app.models import Candle, Interval
+from app.utils import CacheManager
 
 
 def rising_candles(count: int = 80, start: float = 100.0) -> list[Candle]:
@@ -42,6 +45,23 @@ def test_signal_engine_returns_a_recommendation_from_candles():
     assert signal.symbol == "EURUSD"
     assert signal.recommendation is not None
     assert 0 <= signal.strength <= 100
+
+
+def test_cached_signal_is_specific_to_trading_style() -> None:
+    async def verify() -> None:
+        cache = CacheManager()
+        bars = rising_candles()
+        swing = SignalEngine().generate_signal("AAPL", bars, bars, bars)
+        scalp = swing.model_copy(update={"strength": 10})
+        await cache.set_signal("AAPL", swing)
+        assert await cache.get_signal("AAPL", style="scalp") is None
+        await cache.set_signal("AAPL", scalp, style="scalp")
+        assert await cache.get_signal("AAPL") == swing
+        assert await cache.get_signal("AAPL", style="scalp") == scalp
+        await cache.invalidate_symbol("AAPL")
+        assert await cache.get_signal("AAPL", style="scalp") is None
+
+    asyncio.run(verify())
 
 
 def test_delayed_fill_loses_to_the_stop_before_the_target():

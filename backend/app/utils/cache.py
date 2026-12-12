@@ -23,8 +23,8 @@ class CacheManager:
         # Cache structure: {symbol: {interval: (fetch, timestamp)}}
         self._candle_cache: dict[str, dict[Interval, tuple[CandleFetch, datetime]]] = {}
 
-        # Signal cache: {symbol: (signal, timestamp)}
-        self._signal_cache: dict[str, tuple[SignalResponse, datetime]] = {}
+        # A Swing stream and a Scalp request can share candles but not analysis.
+        self._signal_cache: dict[tuple[str, str], tuple[SignalResponse, datetime]] = {}
 
         self._lock = asyncio.Lock()
 
@@ -73,7 +73,7 @@ class CacheManager:
 
             self._candle_cache[symbol][interval] = (fetch, utc_now())
 
-    async def get_signal(self, symbol: str) -> SignalResponse | None:
+    async def get_signal(self, symbol: str, *, style: str = "swing") -> SignalResponse | None:
         """
         Retrieve cached signal if not expired.
 
@@ -84,19 +84,22 @@ class CacheManager:
             SignalResponse if cached and fresh, None otherwise
         """
         async with self._lock:
-            if symbol not in self._signal_cache:
+            key = (symbol, style)
+            if key not in self._signal_cache:
                 return None
 
-            signal, timestamp = self._signal_cache[symbol]
+            signal, timestamp = self._signal_cache[key]
 
             # Check if expired
             if utc_now() - timestamp > timedelta(seconds=self.ttl_seconds):
-                del self._signal_cache[symbol]
+                del self._signal_cache[key]
                 return None
 
             return signal
 
-    async def set_signal(self, symbol: str, signal: SignalResponse) -> Any:
+    async def set_signal(
+        self, symbol: str, signal: SignalResponse, *, style: str = "swing"
+    ) -> None:
         """
         Cache signal for a symbol.
 
@@ -105,7 +108,7 @@ class CacheManager:
             signal: SignalResponse to cache
         """
         async with self._lock:
-            self._signal_cache[symbol] = (signal, utc_now())
+            self._signal_cache[symbol, style] = (signal, utc_now())
 
     async def invalidate_symbol(self, symbol: str) -> Any:
         """
@@ -117,8 +120,8 @@ class CacheManager:
         async with self._lock:
             if symbol in self._candle_cache:
                 del self._candle_cache[symbol]
-            if symbol in self._signal_cache:
-                del self._signal_cache[symbol]
+            for key in [key for key in self._signal_cache if key[0] == symbol]:
+                del self._signal_cache[key]
 
     async def clear_all(self) -> Any:
         """Clear all cached data."""

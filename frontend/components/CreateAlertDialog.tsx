@@ -42,7 +42,7 @@ export function CreateAlertDialog({
   onOpenChange,
   defaultSymbol = '',
 }: CreateAlertDialogProps) {
-  const { addAlert, addToast } = useStore();
+  const { addAlert, addToast } = useStore.getState();
 
   // Form state
   const [symbol, setSymbol] = useState(defaultSymbol);
@@ -128,7 +128,7 @@ export function CreateAlertDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-[500px] max-h-[90vh] overflow-y-auto">
+      <DialogContent aria-label="Create new alert" className="sm:max-w-lg overflow-y-auto">
         <DialogHeader>
           <DialogTitle>Create New Alert</DialogTitle>
           <DialogDescription>

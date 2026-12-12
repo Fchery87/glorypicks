@@ -29,14 +29,16 @@ export function getSessionToken(): string | null {
 
 export function rememberSessionToken(response: Response): void {
   const token = response.headers.get('X-Session-Token');
-  if (token) {
+  if (token && token !== getSessionToken()) {
     localStorage.setItem(SESSION_TOKEN_KEY, token);
+    if (typeof window !== 'undefined') window.dispatchEvent(new Event('session-changed'));
   }
 }
 
 export function resetSession(): void {
   localStorage.removeItem(SESSION_STORAGE_KEY);
   localStorage.removeItem(SESSION_TOKEN_KEY);
+  if (typeof window !== 'undefined') window.dispatchEvent(new Event('session-changed'));
 }
 
 export function getAuthHeaders(): Record<string, string> {
