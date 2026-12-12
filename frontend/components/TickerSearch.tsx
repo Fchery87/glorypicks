@@ -66,13 +66,19 @@ export function TickerSearch() {
   const [recent, setRecent] = useState<SymbolResult[]>([]);
   const [trending, setTrending] = useState<SymbolResult[]>([]);
   const [isSearching, setIsSearching] = useState(false);
-  const { symbol, setSymbol, watchlists } = useStore();
+  const symbol = useStore((s) => s.symbol);
+  const setSymbol = useStore((s) => s.setSymbol);
+  const watchlists = useStore((s) => s.watchlists);
   const inputRef = useRef<HTMLInputElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if ((e.metaKey || e.ctrlKey) && e.key === 'k') {
+      if (
+        (e.metaKey || e.ctrlKey) &&
+        e.key === 'k' &&
+        !document.querySelector('[aria-modal="true"]')
+      ) {
         e.preventDefault();
         setIsOpen(true);
         setTimeout(() => inputRef.current?.focus(), 0);
@@ -159,9 +165,7 @@ export function TickerSearch() {
     };
   }, [query, activeClass]);
 
-  const filteredSymbols = query
-    ? (backendResults ?? getFallbackSymbols())
-    : (backendResults ?? getFallbackSymbols());
+  const filteredSymbols = backendResults ?? getFallbackSymbols();
   const sections = query
     ? [{ title: 'Results', items: filteredSymbols }]
     : [
@@ -173,6 +177,9 @@ export function TickerSearch() {
   return (
     <div ref={containerRef} className="relative w-full max-w-md">
       <button
+        id="ledger-search"
+        aria-label="Search markets"
+        aria-expanded={isOpen}
         onClick={() => {
           setIsOpen(true);
           setTimeout(() => inputRef.current?.focus(), 0);
@@ -190,7 +197,7 @@ export function TickerSearch() {
             isOpen ? 'text-accent-primary' : 'text-text-tertiary'
           )}
         />
-        <span className="flex-1 text-text-secondary text-sm font-mono">{symbol}</span>
+        <span className="flex-1 text-text-secondary text-sm">Search markets…</span>
         <span className="hidden sm:inline-flex items-center gap-1 text-text-tertiary">
           <kbd className="inline-flex items-center gap-1 px-1.5 py-0.5 bg-bg-tertiary border border-border-default rounded-sm text-[10px] font-mono">
             <Command className="h-3 w-3" />
@@ -202,8 +209,7 @@ export function TickerSearch() {
       {isOpen && (
         <div
           className={cn(
-            'absolute left-0 right-0 top-full z-50 mt-2 overflow-hidden rounded-xl border border-border-default bg-bg-secondary/95 backdrop-blur-xl',
-            'shadow-[0_24px_80px_-12px_rgba(0,0,0,0.7)]',
+            'ledger-search-menu z-40 overflow-hidden border border-border-default bg-bg-panel shadow-xl',
             'origin-top'
           )}
           style={{
@@ -217,8 +223,16 @@ export function TickerSearch() {
                 ref={inputRef}
                 type="text"
                 placeholder="Search tickers…"
+                aria-label="Find a market"
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' && !isSearching && sections[0]?.items[0])
+                    handleSelect(sections[0].items[0].symbol);
+                }}
                 value={query}
-                onChange={(e) => setQuery(e.target.value)}
+                onChange={(e) => {
+                  setQuery(e.target.value);
+                  setBackendResults(null);
+                }}
                 className="pl-9 pr-9 h-9 font-mono text-sm"
               />
               {query && (
@@ -272,10 +286,10 @@ export function TickerSearch() {
                     {section.items.map((item) => {
                       const isActive = symbol === item.symbol;
                       return (
-                        <div
+                        <button
                           key={item.symbol}
                           className={cn(
-                            'group flex cursor-pointer items-center justify-between rounded-lg px-3 py-2.5 transition-colors duration-150',
+                            'group flex w-full text-left cursor-pointer items-center justify-between px-3 py-2.5 transition-colors duration-150',
                             isActive
                               ? 'bg-accent-primary/8 border border-accent-primary/20'
                               : 'border border-transparent hover:bg-bg-tertiary'
@@ -337,7 +351,7 @@ export function TickerSearch() {
                           <span className="text-text-tertiary text-[10px] uppercase tracking-[0.14em] font-mono">
                             {ASSET_CLASS_LABELS[item.asset_class]}
                           </span>
-                        </div>
+                        </button>
                       );
                     })}
                   </div>

@@ -7,11 +7,11 @@ const buttonVariants = cva(
   {
     variants: {
       variant: {
-        primary: 'bg-text-primary text-bg-primary hover:bg-text-secondary',
+        primary: 'bg-primary text-primary-foreground hover:bg-text-primary',
         secondary:
           'bg-bg-tertiary text-text-primary border border-border-default hover:bg-bg-elevated hover:border-border-strong',
         ghost: 'text-text-secondary hover:text-text-primary hover:bg-bg-tertiary',
-        destructive: 'bg-error text-white hover:bg-red-600',
+        destructive: 'bg-error text-destructive-foreground hover:opacity-90',
         outline:
           'border border-border-default bg-transparent text-text-primary hover:bg-bg-tertiary hover:border-border-strong',
       },
@@ -24,7 +24,7 @@ const buttonVariants = cva(
       },
     },
     defaultVariants: {
-      variant: 'secondary',
+      variant: 'primary',
       size: 'default',
     },
   }

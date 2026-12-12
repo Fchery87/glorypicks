@@ -7,7 +7,7 @@ import type { WebSocketMessage, Candle, Signal } from '@/types';
 
 const WS_URL = process.env.NEXT_PUBLIC_WS_URL || 'ws://localhost:8000';
 
-export function useWebSocket(symbol: string) {
+export function useWebSocket(symbol: string, style: 'swing' | 'scalp' = 'swing') {
   const wsRef = useRef<WebSocket | null>(null);
   const reconnectTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const heartbeatIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
@@ -21,7 +21,7 @@ export function useWebSocket(symbol: string) {
     setCurrentPrice,
     setLastUpdate,
     addToast,
-  } = useStore();
+  } = useStore.getState();
 
   const calculateLatency = useCallback(() => {
     const now = Date.now();
@@ -60,6 +60,7 @@ export function useWebSocket(symbol: string) {
 
       ws.onmessage = (event) => {
         try {
+          if (ws !== wsRef.current || useStore.getState().symbol !== symbol) return;
           const message: WebSocketMessage = JSON.parse(event.data);
 
           switch (message.type) {
@@ -97,9 +98,10 @@ export function useWebSocket(symbol: string) {
 
             case 'signal':
               // Handle signal update
-              if (message.payload) {
+              // The stream's unqualified signal is Swing. Scalp uses the styled HTTP response.
+              if (message.payload && style === 'swing') {
                 const signal = message.payload as Signal;
-                setSignal(signal);
+                if (signal.symbol === symbol) setSignal(signal);
                 setLastUpdate(Date.now());
               }
               break;
@@ -145,6 +147,7 @@ export function useWebSocket(symbol: string) {
       };
 
       ws.onclose = (event) => {
+        if (ws !== wsRef.current) return;
         console.log('WebSocket disconnected:', {
           code: event.code,
           reason: event.reason || 'No reason provided',
@@ -176,6 +179,7 @@ export function useWebSocket(symbol: string) {
     }
   }, [
     symbol,
+    style,
     setWsConnected,
     setWsLatency,
     addCandle,

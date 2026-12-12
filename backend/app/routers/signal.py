@@ -72,7 +72,7 @@ async def compute_signal(symbol: str, style: str = "swing") -> SignalResponse:
     """Build the multi-timeframe signal. Shared by the HTTP route and WebSocket stream."""
     cache = _active_cache()
     if cache is not None:
-        cached_signal = await cache.get_signal(symbol)
+        cached_signal = await cache.get_signal(symbol, style=style)
         if cached_signal is not None and all(
             source_allowed_now(source) for source in cached_signal.data_sources.values()
         ):
@@ -102,7 +102,7 @@ async def compute_signal(symbol: str, style: str = "swing") -> SignalResponse:
     }
     signal = signal.model_copy(update={"data_sources": data_sources})
     if cache is not None:
-        await cache.set_signal(symbol, signal)
+        await cache.set_signal(symbol, signal, style=style)
 
     # Keep a durable copy for later review.
     price_at_signal = None

@@ -111,9 +111,9 @@ export function AlertManager({ defaultSymbol = '' }: { defaultSymbol?: string })
     <>
       <Card className="w-full">
         <CardHeader>
-          <div className="flex items-center justify-between">
+          <div className="flex flex-wrap gap-2 items-center justify-between pr-5">
             <div>
-              <CardTitle>🚨 Alert Manager</CardTitle>
+              <CardTitle>Alerts</CardTitle>
               <CardDescription>Manage your trading alerts and notifications</CardDescription>
             </div>
             <Button onClick={() => setIsCreateDialogOpen(true)} size="sm">
@@ -235,10 +235,10 @@ function AlertItem({ alert, onToggleEnabled, onDelete, onReset }: AlertItemProps
   const alertName = getAlertTypeName(alert.alert_type as any);
 
   const getThresholdDisplay = () => {
-    if (alert.strength_threshold !== undefined) {
+    if (alert.strength_threshold != null) {
       return `Strength: ${alert.strength_threshold}%`;
     }
-    if (alert.price_threshold !== undefined) {
+    if (alert.price_threshold != null) {
       return `Price: $${alert.price_threshold.toFixed(2)}`;
     }
     return '';

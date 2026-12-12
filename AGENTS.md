@@ -2,6 +2,8 @@
 
 Read this first. It is the source of truth for how to work in this repo. Keep it under about 250 lines; longer reference material lives in `docs/agents/reference.md`.
 
+Use the nearest AGENTS.md for local conventions. Root boundaries apply throughout the repo.
+
 ## What this is
 
 GloryPicks is a real-time trading-signals dashboard for retail discretionary traders who use ICT (Inner Circle Trader) and Smart Money Concepts methods. It detects ICT structures from candles, blends them into a multi-timeframe signal (Swing or Scalp style), builds an ICT Map and a Trade Plan that is withheld unless its gates pass, streams prices and alerts over WebSockets, and keeps a trade journal.
@@ -11,9 +13,9 @@ What matters most right now: completing the private personal-use build for the o
 ## Stack
 
 - **Frontend:** Next.js 16 (App Router), React 19, TypeScript 5.9, Tailwind CSS 4, Zustand, TradingView Lightweight Charts, Radix primitives, Lucide icons. Node 24, pnpm 11 (pinned in `packageManager`). Tests with Vitest.
-- **Backend:** Python 3.12 (pinned, `>=3.12,<3.13`), FastAPI, Pydantic 2, pydantic-settings, pandas, numpy, httpx, slowapi. Dependencies managed by uv with a committed `uv.lock`. Lint and format with Ruff, types with mypy (strict), tests with pytest.
+- **Backend:** Python 3.12 (pinned, `>=3.12,<3.13`), FastAPI, Pydantic 2, pydantic-settings, pandas, numpy, httpx, slowapi. Dependencies managed by uv with a committed `backend/uv.lock`. Lint and format with Ruff, types with mypy (strict), tests with pytest.
 - **Data providers:** Finnhub (stocks and forex), Binance (crypto), Alpha Vantage, plus a synthetic `DemoAdapter`.
-- **Storage:** SQLite via `backend/app/db.py` (default path `data/glorypicks.db`, set by `DATABASE_PATH`). SQLite remains the system of record for the current private-use target.
+- **Storage:** SQLite via `backend/app/db.py` (default path data/glorypicks.db relative to the backend working directory, set by `DATABASE_PATH`). SQLite remains the system of record for the current private-use target.
 - **Hosting:** local machine or private network. `docker-compose.yml` exists for local runs.
 
 ## Map
@@ -26,18 +28,30 @@ What matters most right now: completing the private personal-use build for the o
 | `backend/app/engine/` | Signal engine: ICT and SMC strategies, kill zones, ICT Map builder, Trade Plan |
 | `backend/app/adapters/` | Market-data provider adapters, REST and WebSocket |
 | `backend/app/models/` | Pydantic models, the API contracts |
-| `backend/app/auth.py`, `db.py`, `config.py` | Signed session tokens, SQLite persistence, settings from env |
-| `backend/tests/` | pytest suite; `conftest.py` gives each test an in-memory database |
-| `frontend/app/` | Pages: dashboard (`page.tsx`), `journal/`, `settings/`; `globals.css` holds the design tokens |
-| `frontend/components/` | Feature components; `ui/` is the in-house design-system kit |
-| `frontend/lib/` | Store (`store.ts`), API clients, helpers; unit tests in `lib/__tests__/` |
+| `backend/app/auth.py`, `backend/app/db.py`, `backend/app/config.py` | Signed session tokens, SQLite persistence, settings from env |
+| `backend/tests/` | pytest suite; `backend/tests/conftest.py` gives each test an in-memory database |
+| `frontend/app/` | Pages: dashboard (`frontend/app/page.tsx`), journal and settings; `frontend/app/globals.css` holds the design tokens |
+| `frontend/components/` | Feature components; `frontend/components/ui/` is the in-house design-system kit |
+| `frontend/lib/` | Store (`frontend/lib/store.ts`), API clients, helpers; unit tests in `frontend/lib/__tests__/` |
 | `frontend/hooks/`, `frontend/types/` | WebSocket hooks, shared types |
 | `docs/` | Review, specs and plans (`docs/superpowers/`), implementation reports |
-| `.github/workflows/` | `backend.yml` and `frontend.yml`, the CI gate |
+| `.github/workflows/` | `.github/workflows/backend.yml` and `.github/workflows/frontend.yml`, the CI gate |
 
-Root-level status files (`STATUS.md`, `MISSING_FEATURES.md`, `ROADMAP_REMAINING.md`, `SECURITY_*.md`, `BUN_*.md` and similar) are older snapshots. Several predate the move to pnpm and uv. Trust the code and CI over them.
+Treat old status and roadmap snapshots as historical. Prefer the code and CI for current commands.
+
+## Architecture and data
+
+- **Layers** — FastAPI routers resolve the session and parse requests. Services own persistence and call the engine for analysis. The frontend renders the returned contracts.
+- **Data shapes** — Pydantic watchlist inputs and responses live in `backend/app/models/watchlist.py`. See the adjacent alert, journal and symbol modules for their contracts.
+- **Schema changes** — SQLite table initialization lives in `backend/app/db.py`. Test upgrades with an existing database as well as a fresh one because CREATE TABLE IF NOT EXISTS leaves existing tables unchanged.
+- **Units** — Watchlists use UTC times from `backend/app/utils/time.py` and IDs with a wl_ prefix followed by eight UUID hex digits.
+- **Example to copy** — Follow create_watchlist in `backend/app/routers/watchlist.py` through `backend/app/services/watchlist_service.py` to get_database in the SQLite module.
 
 ## Commands
+
+2026-12-12 Ledger checks: `pnpm test` (73), lint, format:check, typecheck and build passed with the local pnpm workaround below. Backend pytest (261), Ruff lint/format and mypy passed. For pytest, set `ALLOWED_ORIGINS=http://localhost:3000,http://localhost:3001` in the test process. Browser checks used the local demo feed on port 3100.
+
+2026-12-11 spot check. Backend test_api.py passed 20 tests and frontend utils.test.ts passed 21. Other verification notes below reflect earlier runs.
 
 Every command below was run from this checkout on 2026-11-28 and passed; CI last passed on `main` at commit `c4b5c45` (2026-11-07). Local environment caveats follow the tables.
 
@@ -83,13 +97,13 @@ Resolved in Phase A (2026-11-28): the Dockerfiles and compose file now build mul
 - One package manager per side: pnpm for the frontend, uv for the backend. Never add npm, Bun or pip lockfiles or commands, because decisions D1 and D2 settled this.
 - Python 3.12 and Node 24 everywhere, because mixed versions broke CI before.
 - Every new backend function has full type hints; mypy runs in strict mode and CI fails on any error.
-- Routers stay thin: an endpoint in `routers/`, its contract in `models/`, its logic in `services/` or `engine/`, and the router registered in `main.py`. Pattern examples are in `docs/agents/reference.md`.
+- Routers stay thin: an endpoint in `backend/app/routers/`, its contract in `backend/app/models/`, its logic in `backend/app/services/` or `backend/app/engine/`, and the router registered in `backend/app/main.py`. Pattern examples are in `docs/agents/reference.md`.
 - The backend owns analysis. The frontend displays signals, maps and plans; it never computes them, because the product spec says so.
 - A Trade Plan stays withheld unless its gates pass. Never fill a Neutral result with another style's signal, because the product promise is explainable, honest output.
-- Identity comes from the server-signed session token (`app/auth.py`), and tier comes from the database. Never trust a client-chosen id or tier. The current identity boundary is for two private users; public multi-tenant authentication is out of scope.
-- Frontend: use design tokens from `frontend/app/globals.css` (CSS custom properties) and the `cn()` helper; no arbitrary Tailwind values. Monospace for prices and numbers. The current design language is `frontend/DESIGN_SYSTEM.md` (v3).
+- Identity comes from the server-signed session token (`backend/app/auth.py`), and tier comes from the database. Never trust a client-chosen id or tier. The current identity boundary is for two private users; public multi-tenant authentication is out of scope.
+- Frontend: use Ledger tokens from `frontend/app/globals.css` (CSS custom properties) and the `cn()` helper; no arbitrary Tailwind values. Use monospace for data columns and axes, Georgia for the main quote and gauge. See `frontend/DESIGN_SYSTEM.md` for both themes.
 - Frontend state: read from the Zustand store with selectors, not the whole store.
-- Backend tests use the in-memory database from `conftest.py`. A new test session id must be added to `KNOWN_TEST_SESSIONS`, or the signed-session check rejects it.
+- Backend tests use the in-memory database from `backend/tests/conftest.py`. A new test session id must be added to `KNOWN_TEST_SESSIONS`, or the signed-session check rejects it.
 - Commit messages follow Conventional Commits (`fix(ci): ...`, `build(frontend): ...`), as recent history does.
 
 ## Boundaries
@@ -104,7 +118,7 @@ Never do these without a human's explicit yes:
 - Commit a `.env` file, or put a real `SESSION_SECRET` or provider key anywhere in the repo. This repo is public.
 - Change ICT detection logic or Trade Plan gating rules outside a spec that calls for it.
 - Present synthetic `DemoAdapter` data as real market data, or widen the demo fallback. Synthetic candles are only reachable through `DEMO_MODE`, and every response carries its `source`; keep it that way.
-- Edit `.audit/`, `.harness/` or `memories/`; other agent tools write those files.
+- Edit `.audit/`, `.harness/` or the memories directory; other agent tools write those files.
 - Change the CI workflows in a way that makes the gate weaker.
 
 ## Decisions
@@ -115,6 +129,8 @@ Never do these without a human's explicit yes:
 - New decision records go in `docs/decisions/` (see Shipwright settings).
 
 ## Shipwright settings
+
+Use Shipwright for this project. For work involving data or several tickets, run `design-solution` after `write-spec` and before `cut-tickets`. Record the design in the spec. For changes to permissions, money, personal data, storage, public interfaces or security, get approval on a short plan before implementation and include `security-pass` in review.
 
 - Specs live in: `docs/superpowers/specs/` (existing specs stay there)
 - Plans live in: `docs/superpowers/plans/`
@@ -131,5 +147,5 @@ Never do these without a human's explicit yes:
 
 Short rules learned the hard way. Newest last. Format: "Do X when Y, because Z. (date)". Fold duplicates; promote repeat lessons into Conventions.
 
-- Run Ruff, mypy, ESLint and Prettier before calling work done, not just the tests, because a green local test run once hid a red CI gate. Run Ruff over `app tests`, not just `app/`, because CI checks both and a test-only lint/format error blocked the gate. (2026-10-04, updated 2026-11-29)
-- Re-run every command in this file after any change and record the date and result in Commands, because an unrun command list is a trap. (2026-11-28)
+- Run Ruff, mypy, ESLint and Prettier before calling work done, not just the tests, because a green local test run once hid a red CI gate. Run Ruff over `app tests`, not just `backend/app/`, because CI checks both and a test-only lint/format error blocked the gate. (2026-10-04, updated 2026-11-29, scope: repo, review: 2027-06-11)
+- Re-run every command in this file after any change and record the date and result in Commands, because an unrun command list is a trap. (2026-11-28, scope: repo, review: 2027-06-11)

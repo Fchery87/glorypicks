@@ -21,7 +21,7 @@ export function ICTMapPanel({
 }: ICTMapPanelProps) {
   return (
     <Card>
-      <CardHeader className="flex flex-row items-center justify-between border-b border-border-subtle">
+      <CardHeader className="flex flex-row flex-wrap items-center justify-between border-b border-border-subtle">
         <CardTitle className="text-text-primary">ICT Map</CardTitle>
         <div className="flex gap-1">
           <Button

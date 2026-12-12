@@ -62,16 +62,62 @@ const DialogContent = React.forwardRef<HTMLDivElement, DialogContentProps>(
   ({ className, children, ...props }, ref) => {
     const { open, onOpenChange } = React.useContext(DialogContext);
 
+    const layer = React.useRef<HTMLDivElement>(null);
+    React.useEffect(() => {
+      if (!open || !layer.current) return;
+      const previous = document.activeElement as HTMLElement | null;
+      const overflow = document.body.style.overflow;
+      document.body.style.overflow = 'hidden';
+      layer.current.querySelector('button')?.focus();
+      return () => {
+        document.body.style.overflow = overflow;
+        previous?.focus();
+      };
+    }, [open]);
+
     if (!open) return null;
 
     return (
       <>
-        <div className="fixed inset-0 z-50 bg-black/80" onClick={() => onOpenChange(false)} />
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+        <div
+          ref={layer}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-3"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) onOpenChange(false);
+          }}
+          onKeyDown={(e) => {
+            if (e.defaultPrevented || !e.currentTarget.contains(e.target as Node)) return;
+            if (e.key === 'Escape') {
+              e.stopPropagation();
+              onOpenChange(false);
+            }
+            if (e.key === 'Tab') {
+              const items = Array.from(
+                e.currentTarget.querySelectorAll<HTMLElement>(
+                  'button,input,textarea,select,a[href],[tabindex]'
+                )
+              ).filter(
+                (n) => n.tabIndex >= 0 && !n.matches(':disabled') && n.getClientRects().length
+              );
+              const first = items[0],
+                last = items[items.length - 1];
+              if (e.shiftKey && document.activeElement === first) {
+                e.preventDefault();
+                last.focus();
+              }
+              if (!e.shiftKey && document.activeElement === last) {
+                e.preventDefault();
+                first.focus();
+              }
+            }
+          }}
+        >
           <div
             ref={ref}
+            role="dialog"
+            aria-modal="true"
             className={cn(
-              'relative w-full max-w-lg rounded-lg border bg-card p-6 shadow-lg',
+              'ledger-dialog relative w-full max-w-lg overflow-y-auto border border-t-2 border-t-text-primary bg-card p-4 sm:p-6',
               'animate-in fade-in-0 zoom-in-95',
               className
             )}
@@ -79,7 +125,7 @@ const DialogContent = React.forwardRef<HTMLDivElement, DialogContentProps>(
           >
             <button
               onClick={() => onOpenChange(false)}
-              className="absolute right-4 top-4 rounded-sm opacity-70 ring-offset-background transition-opacity hover:opacity-100 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2"
+              className="absolute right-3 top-3 p-1 hover:text-accent-primary"
             >
               <svg
                 xmlns="http://www.w3.org/2000/svg"
@@ -112,11 +158,7 @@ const DialogHeader = ({ className, ...props }: React.HTMLAttributes<HTMLDivEleme
 
 const DialogTitle = React.forwardRef<HTMLHeadingElement, React.HTMLAttributes<HTMLHeadingElement>>(
   ({ className, ...props }, ref) => (
-    <h2
-      ref={ref}
-      className={cn('text-lg font-semibold leading-none tracking-tight', className)}
-      {...props}
-    />
+    <h2 ref={ref} className={cn('ledger-section-title pr-8', className)} {...props} />
   )
 );
 DialogTitle.displayName = 'DialogTitle';

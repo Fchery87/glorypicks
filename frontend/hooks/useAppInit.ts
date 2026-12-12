@@ -16,7 +16,7 @@ import {
  * so this hook re-hydrates the store with persisted data after mount.
  */
 export function useAppInit() {
-  const { setWatchlists, setAlerts, setPreferences } = useStore();
+  const { setWatchlists, setAlerts, setPreferences } = useStore.getState();
 
   useEffect(() => {
     // Only run on client-side after hydration
@@ -31,7 +31,15 @@ export function useAppInit() {
         if (alerts) setAlerts(alerts);
 
         const preferences = loadPreferencesFromStorage();
-        if (preferences) setPreferences(preferences);
+        if (preferences) {
+          setPreferences(preferences);
+          const interval = preferences.display.defaultTimeframe;
+          if (interval === '1h' || interval === '1d') {
+            const { setChartInterval, setTimeframe } = useStore.getState();
+            setChartInterval('chart-1', interval);
+            setTimeframe(interval);
+          }
+        }
       } catch (error) {
         console.error('Failed to initialize from LocalStorage:', error);
       }

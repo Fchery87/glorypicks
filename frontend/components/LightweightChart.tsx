@@ -1,193 +1,178 @@
 'use client';
 
 import { useEffect, useRef } from 'react';
-import { createChart, IChartApi, ISeriesApi, CandlestickData } from 'lightweight-charts';
-import { cn } from '@/lib/utils';
+import {
+  createChart,
+  type ISeriesApi,
+  type SeriesMarker,
+  type Time,
+  type UTCTimestamp,
+} from 'lightweight-charts';
+import { useStore } from '@/lib/store';
 import type { ICTAnnotation, Interval, Candle } from '@/types';
 
-interface LightweightChartProps {
+interface ChartProps {
   symbol: string;
   interval: Interval;
   candles: Candle[];
-  annotations?: ICTAnnotation[];
-  showAnnotations?: boolean;
-  className?: string;
-  onClick?: () => void;
-  isActive?: boolean;
+  annotations: ICTAnnotation[];
+  line: boolean;
 }
 
-export function LightweightChart({
-  symbol,
-  interval,
-  candles,
-  annotations = [],
-  showAnnotations = true,
-  className,
-  onClick,
-  isActive,
-}: LightweightChartProps) {
-  const chartContainerRef = useRef<HTMLDivElement>(null);
-  const chartRef = useRef<IChartApi | null>(null);
-  const candlestickSeriesRef = useRef<ISeriesApi<'Candlestick'> | null>(null);
+export function LightweightChart({ symbol, interval, candles, annotations, line }: ChartProps) {
+  const host = useRef<HTMLDivElement>(null);
+  const chartRef = useRef<ReturnType<typeof createChart> | null>(null);
+  const seriesRef = useRef<ISeriesApi<'Line'> | ISeriesApi<'Candlestick'> | null>(null);
+  const volumeRef = useRef<ISeriesApi<'Histogram'> | null>(null);
+  const { chartShowGrid, chartShowVolume } = useStore((s) => s.preferences.display);
 
   useEffect(() => {
-    if (!chartContainerRef.current) return;
-
-    const chart = createChart(chartContainerRef.current, {
+    const node = host.current!;
+    const chart = createChart(node, {
+      autoSize: true,
       layout: {
         background: { color: 'transparent' },
-        textColor: '#6a727c',
-        fontFamily: 'var(--font-jetbrains), ui-monospace, SFMono-Regular, monospace',
         fontSize: 11,
+        fontFamily: getComputedStyle(node).fontFamily,
       },
-      grid: {
-        vertLines: { color: 'rgba(106, 114, 124, 0.06)' },
-        horzLines: { color: 'rgba(106, 114, 124, 0.06)' },
-      },
-      crosshair: {
-        mode: 1,
-        vertLine: {
-          color: '#d9b86c',
-          width: 1,
-          style: 2,
-          labelBackgroundColor: '#161b22',
-        },
-        horzLine: {
-          color: '#d9b86c',
-          width: 1,
-          style: 2,
-          labelBackgroundColor: '#161b22',
-        },
-      },
-      rightPriceScale: {
-        borderColor: 'rgba(27, 33, 43, 0.5)',
-      },
-      timeScale: {
-        borderColor: 'rgba(27, 33, 43, 0.5)',
-        timeVisible: true,
-        secondsVisible: false,
-      },
-      handleScroll: {
-        vertTouchDrag: false,
-      },
-      handleScale: {
-        axisPressedMouseMove: false,
-      },
+      timeScale: { timeVisible: true, secondsVisible: false, rightOffset: 5 },
+      handleScroll: { vertTouchDrag: false },
+      handleScale: { axisPressedMouseMove: false },
     });
-
-    const candlestickSeries = chart.addCandlestickSeries({
-      upColor: '#2dd474',
-      downColor: '#ff5f73',
-      borderUpColor: '#2dd474',
-      borderDownColor: '#ff5f73',
-      wickUpColor: '#2dd474',
-      wickDownColor: '#ff5f73',
+    const series = line ? chart.addLineSeries({ lineWidth: 2 }) : chart.addCandlestickSeries();
+    const volume = chart.addHistogramSeries({
+      priceScaleId: 'volume',
+      priceFormat: { type: 'volume' },
+      lastValueVisible: false,
+      priceLineVisible: false,
     });
-
+    volume.priceScale().applyOptions({ scaleMargins: { top: 0.84, bottom: 0 } });
     chartRef.current = chart;
-    candlestickSeriesRef.current = candlestickSeries;
-
-    const handleResize = () => {
-      if (chartContainerRef.current && chartRef.current) {
-        const { width, height } = chartContainerRef.current.getBoundingClientRect();
-        chartRef.current.applyOptions({ width, height });
-      }
-    };
-
-    const resizeObserver = new ResizeObserver(handleResize);
-    if (chartContainerRef.current) {
-      resizeObserver.observe(chartContainerRef.current);
-    }
-
-    handleResize();
-
+    seriesRef.current = series;
+    volumeRef.current = volume;
     return () => {
-      resizeObserver.disconnect();
       chart.remove();
+      chartRef.current = null;
+      seriesRef.current = null;
+      volumeRef.current = null;
     };
-  }, []);
+  }, [line]);
 
   useEffect(() => {
-    if (!candlestickSeriesRef.current || !candles || candles.length === 0) return;
+    const chart = chartRef.current!,
+      series = seriesRef.current!,
+      volume = volumeRef.current!;
+    const initial = !series.data().length;
+    const precision = candles[candles.length - 1].c < 10 ? 5 : 2;
+    series.applyOptions({ priceFormat: { type: 'price', precision, minMove: 10 ** -precision } });
+    series.setData(
+      candles.map(({ t, o, h, l, c }) => ({
+        time: t as UTCTimestamp,
+        open: o,
+        high: h,
+        low: l,
+        close: c,
+        value: c,
+      }))
+    );
+    const count = Math.min(90, Math.max(30, Math.floor(host.current!.clientWidth / 9)));
+    if (initial)
+      chart.timeScale().setVisibleLogicalRange({
+        from: Math.max(0, candles.length - count),
+        to: candles.length + 5,
+      });
 
-    const formattedData: CandlestickData[] = candles.map((candle) => ({
-      time: candle.t as any,
-      open: candle.o,
-      high: candle.h,
-      low: candle.l,
-      close: candle.c,
-    }));
-
-    candlestickSeriesRef.current.setData(formattedData);
-
-    if (chartRef.current) {
-      chartRef.current.timeScale().fitContent();
-    }
-  }, [candles]);
-
-  useEffect(() => {
-    const series = candlestickSeriesRef.current;
-    if (!series || !showAnnotations) return;
-
-    const priceLines = annotations
-      .filter((annotation) => annotation.render_type === 'level' && annotation.price !== undefined)
-      .map((annotation) =>
-        series.createPriceLine({
-          price: annotation.price as number,
-          color:
-            annotation.concept === 'stop_loss'
-              ? '#ff5f73'
-              : annotation.concept === 'take_profit'
-                ? '#2dd474'
-                : '#d9b86c',
-          lineWidth: 1,
-          lineStyle: 2,
-          axisLabelVisible: true,
-          title: annotation.label,
-        })
+    // Theme changes update the existing canvas in place, preserving pan and zoom.
+    const draw = () => {
+      const style = getComputedStyle(host.current!);
+      const token = (name: string) => style.getPropertyValue(`--color-${name}`).trim();
+      const up = token('accent-bullish'),
+        down = token('accent-bearish'),
+        accent = token('accent-primary');
+      const grid = { color: token('border-subtle'), visible: chartShowGrid };
+      const crosshair = { color: accent, labelBackgroundColor: token('primary') };
+      chart.applyOptions({
+        layout: { textColor: token('text-secondary') },
+        grid: { vertLines: grid, horzLines: grid },
+        crosshair: { vertLine: crosshair, horzLine: crosshair },
+        rightPriceScale: {
+          borderVisible: false,
+          scaleMargins: { top: 0.07, bottom: chartShowVolume ? 0.22 : 0.07 },
+        },
+        timeScale: { borderVisible: false },
+      });
+      series.applyOptions({
+        color: accent,
+        upColor: up,
+        downColor: down,
+        borderUpColor: up,
+        borderDownColor: down,
+        wickUpColor: up,
+        wickDownColor: down,
+      });
+      volume.applyOptions({ visible: chartShowVolume });
+      volume.setData(
+        candles.map((bar) => ({
+          time: bar.t as UTCTimestamp,
+          value: bar.v,
+          color: (bar.c >= bar.o ? up : down) + '66',
+        }))
       );
-
-    const markers = annotations
-      .filter((annotation) => annotation.render_type === 'marker' && annotation.price !== undefined)
-      .flatMap((annotation) =>
-        annotation.start_time
-          ? [
-              {
-                time: annotation.start_time as any,
-                position: annotation.direction === 'bearish' ? 'aboveBar' : 'belowBar',
-                color: annotation.direction === 'bearish' ? '#ff5f73' : '#2dd474',
-                shape: annotation.concept === 'liquidity_sweep' ? 'arrowDown' : 'circle',
-                text: annotation.label,
-              },
-            ]
-          : []
-      );
-    series.setMarkers(markers as any);
-
+      const markers: SeriesMarker<Time>[] = [];
+      const levels = [];
+      for (const a of annotations) {
+        if (a.render_type === 'level' && a.price != null) {
+          const liquidity = a.concept === 'liquidity_pool';
+          levels.push(
+            series.createPriceLine({
+              price: a.price,
+              color:
+                a.concept === 'stop_loss'
+                  ? down
+                  : a.concept === 'take_profit'
+                    ? up
+                    : liquidity
+                      ? accent + '99'
+                      : accent,
+              lineWidth: 1,
+              lineStyle: 2,
+              axisLabelVisible: !liquidity,
+              title: liquidity ? '' : a.label,
+            })
+          );
+        } else if (a.render_type === 'marker' && a.start_time) {
+          const bear = a.direction === 'bearish';
+          markers.push({
+            time: a.start_time as UTCTimestamp,
+            position: bear ? 'aboveBar' : 'belowBar',
+            color: bear ? down : up,
+            shape: a.concept === 'liquidity_sweep' ? 'arrowDown' : 'circle',
+            text: a.label,
+          });
+        }
+      }
+      series.setMarkers(markers.sort((a, b) => Number(a.time) - Number(b.time)));
+      return levels;
+    };
+    let lines = draw();
+    const clear = () => lines.forEach((level) => series.removePriceLine(level));
+    const observer = new MutationObserver(() => {
+      clear();
+      lines = draw();
+    });
+    observer.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
     return () => {
-      priceLines.forEach((line) => series.removePriceLine(line));
-      series.setMarkers([]);
+      observer.disconnect();
+      if (chartRef.current === chart) clear();
     };
-  }, [annotations, showAnnotations]);
+  }, [line, candles, chartShowGrid, chartShowVolume, annotations]);
 
   return (
     <div
-      ref={chartContainerRef}
-      className={cn(
-        'relative h-full w-full cursor-pointer',
-        isActive && 'ring-1 ring-accent-primary/50',
-        className
-      )}
-      onClick={onClick}
-    >
-      <div className="pointer-events-none absolute left-3 top-3 z-10 rounded-full border border-border-subtle/70 bg-bg-primary/70 px-2.5 py-1 font-mono text-[10px] uppercase tracking-[0.14em] text-text-tertiary backdrop-blur-sm">
-        {symbol} · {interval}
-      </div>
-      {candles.length === 0 && (
-        <div className="absolute inset-0 flex items-center justify-center text-text-secondary">
-          <span className="text-[11px] font-mono uppercase tracking-[0.14em]">No data</span>
-        </div>
-      )}
-    </div>
+      ref={host}
+      className="absolute inset-0 font-mono"
+      role="img"
+      aria-label={`${symbol} ${interval} ${line ? 'line' : 'candlestick'} chart, last close ${candles[candles.length - 1]?.c}`}
+    />
   );
 }

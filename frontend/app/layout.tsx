@@ -21,15 +21,15 @@ const themeInitScript = `
 (() => {
   try {
     const stored = window.localStorage.getItem("glorypicks_preferences");
-    const selectedTheme = stored ? JSON.parse(stored)?.preferences?.display?.theme : "dark";
+    const selectedTheme = stored ? JSON.parse(stored)?.preferences?.display?.theme : "light";
     const systemTheme = window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
-    const resolvedTheme = selectedTheme === "system" ? systemTheme : selectedTheme || "dark";
+    const resolvedTheme = selectedTheme === "system" ? systemTheme : selectedTheme === "dark" ? "dark" : "light";
     document.documentElement.classList.remove("light", "dark");
     document.documentElement.classList.add(resolvedTheme);
     document.documentElement.style.colorScheme = resolvedTheme;
   } catch {
-    document.documentElement.classList.add("dark");
-    document.documentElement.style.colorScheme = "dark";
+    document.documentElement.classList.add("light");
+    document.documentElement.style.colorScheme = "light";
   }
 })();
 `;
@@ -53,13 +53,15 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className="dark" suppressHydrationWarning>
+    <html
+      lang="en"
+      className={`${dmSans.variable} ${jetbrainsMono.variable} light`}
+      suppressHydrationWarning
+    >
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
       </head>
-      <body
-        className={`${dmSans.variable} ${jetbrainsMono.variable} font-sans antialiased bg-bg-primary text-text-primary min-h-screen`}
-      >
+      <body className="font-sans antialiased bg-bg-primary text-text-primary min-h-screen">
         <AppProviders>{children}</AppProviders>
       </body>
     </html>
