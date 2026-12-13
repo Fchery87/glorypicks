@@ -41,6 +41,7 @@ Treat old status and roadmap snapshots as historical. Prefer the code and CI for
 
 ## Architecture and data
 
+- **UI design** — Preserve Ledger from `frontend/DESIGN_SYSTEM.md`, including the theme tokens in `frontend/app/globals.css` and layout in `frontend/app/ledger.css`. Record approved new screen designs in the root DESIGN.md after selection.
 - **Layers** — FastAPI routers resolve the session and parse requests. Services own persistence and call the engine for analysis. The frontend renders the returned contracts.
 - **Data shapes** — Pydantic watchlist inputs and responses live in `backend/app/models/watchlist.py`. See the adjacent alert, journal and symbol modules for their contracts.
 - **Schema changes** — SQLite table initialization lives in `backend/app/db.py`. Test upgrades with an existing database as well as a fresh one because CREATE TABLE IF NOT EXISTS leaves existing tables unchanged.
@@ -143,6 +144,8 @@ Use Shipwright for this project. For work involving data or several tickets, run
 - Autopilot: on
 - Autopilot cap: off
 - Parallel lanes: up to 3
+
+For new or reshaped screens outside the approved design, run `prototype-ui` after `write-spec` and before technical design or ticketing. Show two or three distinct clickable prototypes and pause for the user to choose, even during autopilot. Only then document the choice, link it from the spec and UI tickets, and implement it. For changes already covered, follow the approved design directly. Use `ui-check` to verify changed screens and accessibility before review.
 
 ## Autopilot
 
